@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>EasyCool Finanzas & F29 | Ventas, Compras y Utilidad</title>
-    <meta name="theme-color" content="#152136">
+    <!-- Bloque 4: Módulo 2 Finanzas, Escáner IA y Pre-Cierre IVA F29 -->
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -118,14 +118,14 @@
     <!-- ============================================================ -->
     <main class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 flex-grow space-y-4">
 
-        <!-- Tarjeta de Conexión Inicial (solo si no hay URL/PIN guardados) -->
+        <!-- Tarjeta de Conexión Inicial -->
         <section id="setup-banner" class="hidden bg-white rounded-3xl border-2 border-[#4981F3] p-5 sm:p-8 shadow-md max-w-2xl mx-auto my-6">
             <div class="flex items-center gap-3 mb-4">
                 <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#4981F3] flex items-center justify-center text-xl">
                     <i class="fas fa-plug"></i>
                 </div>
                 <div>
-                    <h2 class="font-brand font-black text-lg text-[#212B3B]">Conecta tu Google Sheets (v2)</h2>
+                    <h2 class="font-brand font-black text-lg text-[#212B3B]">Conecta tu Google Sheets</h2>
                     <p class="text-xs text-slate-500">Usa la misma URL /exec y el mismo PIN de tu CRM.</p>
                 </div>
             </div>
@@ -147,13 +147,13 @@
         <!-- Panel Operativo -->
         <div id="finanzas-workspace" class="hidden space-y-4">
 
-            <!-- Barra de Periodo + Botones grandes móviles -->
+            <!-- Barra de Período + Botones grandes móviles -->
             <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-xs font-extrabold uppercase text-slate-500">Período:</span>
                     <input id="month-picker" type="month" onchange="onPeriodChange()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none focus:border-[#4981F3]">
                     <button type="button" id="btn-all-months" onclick="toggleAllMonths()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                        Ver Todo el Año
+                        Ver Todo
                     </button>
                 </div>
 
@@ -171,7 +171,6 @@
 
             <!-- 4 KPIs Financieros del Mes -->
             <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                <!-- Ventas -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
                     <div class="flex items-center justify-between">
                         <span class="text-[10.5px] font-extrabold uppercase text-emerald-700">Ingresos / Ventas</span>
@@ -181,7 +180,6 @@
                     <span id="kpi-ventas-sub" class="text-[10.5px] text-slate-500 font-medium block mt-0.5">0 ventas • Débito: $0</span>
                 </div>
 
-                <!-- Compras / Gastos -->
                 <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
                     <div class="flex items-center justify-between">
                         <span class="text-[10.5px] font-extrabold uppercase text-rose-700">Compras y Gastos</span>
@@ -191,7 +189,6 @@
                     <span id="kpi-gastos-sub" class="text-[10.5px] text-slate-500 font-medium block mt-0.5">0 gastos • Crédito: $0</span>
                 </div>
 
-                <!-- IVA F29 -->
                 <div id="kpi-f29-card" class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 shadow-xs">
                     <div class="flex items-center justify-between">
                         <span id="kpi-f29-label" class="text-[10.5px] font-extrabold uppercase text-amber-800">IVA F29 Estimado</span>
@@ -201,7 +198,6 @@
                     <span id="kpi-f29-sub" class="text-[10.5px] text-amber-800 font-medium block mt-0.5">Débito menos Crédito</span>
                 </div>
 
-                <!-- Utilidad Real al Bolsillo -->
                 <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 shadow-xs">
                     <div class="flex items-center justify-between">
                         <span class="text-[10.5px] font-extrabold uppercase text-emerald-800">💰 Libre al Bolsillo</span>
@@ -237,7 +233,7 @@
             <div id="error-state" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
                     <strong class="block text-sm font-extrabold text-rose-900">Error de conexión con Google Sheets</strong>
-                    <span id="error-detail" class="block mt-0.5">Revisa tu URL /exec y que hayas publicado la Versión 2 en Apps Script.</span>
+                    <span id="error-detail" class="block mt-0.5">Revisa tu URL /exec y que hayas publicado tu Apps Script.</span>
                 </div>
                 <button type="button" onclick="openConfigModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0">
                     Revisar Conexión
@@ -274,8 +270,8 @@
     <!-- MODAL: REGISTRAR NUEVA VENTA                                 -->
     <!-- ============================================================ -->
     <div id="modal-venta" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeVentaModal()">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-            <div class="bg-emerald-600 text-white px-5 py-4 flex items-center justify-between">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+            <div class="bg-emerald-600 text-white px-5 py-4 flex items-center justify-between sticky top-0">
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">Hoja "Ventas" en Google Sheets</span>
                     <h3 class="font-brand font-black text-base">Registrar Nueva Venta</h3>
@@ -284,17 +280,30 @@
             </div>
 
             <form id="form-venta" onsubmit="submitVenta(event)" class="p-5 space-y-3 text-xs sm:text-sm">
+                <!-- Escáner de Boleta / Factura de Venta con IA -->
+                <div class="bg-emerald-50/80 border border-dashed border-emerald-400 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                        <strong class="block text-xs font-extrabold text-emerald-900">📷 Escanear Boleta / Factura con IA</strong>
+                        <span id="v-scan-status" class="block text-[10.5px] text-emerald-700 truncate">Sube foto o captura para autocompletar</span>
+                    </div>
+                    <label class="shrink-0 cursor-pointer px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-xs">
+                        <i class="fas fa-camera"></i>
+                        <span>Foto</span>
+                        <input id="v-scan-input" type="file" accept="image/*" class="hidden" onchange="scanDocumentWithAI('venta', this)">
+                    </label>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="v-fecha" class="block text-xs font-bold text-slate-700 mb-1">Fecha *</label>
                         <input id="v-fecha" type="date" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-emerald-500 outline-none">
                     </div>
                     <div>
-                        <label for="v-documento" class="block text-xs font-bold text-slate-700 mb-1">Documento SII *</label>
+                        <label for="v-documento" class="block text-xs font-bold text-slate-700 mb-1">Documento SII</label>
                         <select id="v-documento" onchange="updateVentaPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-semibold focus:bg-white focus:border-emerald-500 outline-none">
-                            <option value="Boleta">Boleta Electrónica (con IVA)</option>
-                            <option value="Factura">Factura Afecta (con IVA)</option>
-                            <option value="Sin documento">Sin documento / Exento</option>
+                            <option value="Boleta">Boleta Electrónica</option>
+                            <option value="Factura">Factura Afecta</option>
+                            <option value="Sin documento">Sin documento (Exento)</option>
                         </select>
                     </div>
                 </div>
@@ -305,8 +314,8 @@
                 </div>
 
                 <div>
-                    <label for="v-concepto" class="block text-xs font-bold text-slate-700 mb-1">Servicio / Equipo Vendido *</label>
-                    <input id="v-concepto" type="text" required placeholder="Ej. Daikin 12.000 BTU Llave en Mano / Mantención Pack" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-emerald-500 outline-none">
+                    <label for="v-concepto" class="block text-xs font-bold text-slate-700 mb-1">Concepto / Servicio *</label>
+                    <input id="v-concepto" type="text" required placeholder="Ej. Daikin 12k Llave en Mano / Mantención" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-emerald-500 outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -349,8 +358,8 @@
     <!-- MODAL: REGISTRAR NUEVA COMPRA / GASTO                        -->
     <!-- ============================================================ -->
     <div id="modal-gasto" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeGastoModal()">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-            <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+            <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between sticky top-0">
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-wider text-rose-100 block">Hoja "Compras_Gastos" en Google Sheets</span>
                     <h3 class="font-brand font-black text-base">Registrar Compra o Gasto</h3>
@@ -359,17 +368,30 @@
             </div>
 
             <form id="form-gasto" onsubmit="submitGasto(event)" class="p-5 space-y-3 text-xs sm:text-sm">
+                <!-- Escáner de Factura / Boleta de Compra con IA -->
+                <div class="bg-rose-50/80 border border-dashed border-rose-400 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                    <div class="min-w-0">
+                        <strong class="block text-xs font-extrabold text-rose-900">📷 Escanear Factura / Boleta con IA</strong>
+                        <span id="g-scan-status" class="block text-[10.5px] text-rose-700 truncate">Acondiparts, Copec, Sodimac... lee todo solo</span>
+                    </div>
+                    <label class="shrink-0 cursor-pointer px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-xs">
+                        <i class="fas fa-camera"></i>
+                        <span>Foto</span>
+                        <input id="g-scan-input" type="file" accept="image/*" class="hidden" onchange="scanDocumentWithAI('gasto', this)">
+                    </label>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="g-fecha" class="block text-xs font-bold text-slate-700 mb-1">Fecha *</label>
                         <input id="g-fecha" type="date" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-rose-500 outline-none">
                     </div>
                     <div>
-                        <label for="g-documento" class="block text-xs font-bold text-slate-700 mb-1">Documento *</label>
+                        <label for="g-documento" class="block text-xs font-bold text-slate-700 mb-1">Documento</label>
                         <select id="g-documento" onchange="updateGastoPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-semibold focus:bg-white focus:border-rose-500 outline-none">
-                            <option value="Factura">Factura (Suma IVA Crédito F29)</option>
+                            <option value="Factura">Factura (Recupera IVA F29)</option>
                             <option value="Boleta">Boleta (Sin crédito IVA)</option>
-                            <option value="Sin documento">Sin documento / Flete / Peaje</option>
+                            <option value="Sin documento">Sin documento</option>
                         </select>
                     </div>
                 </div>
@@ -443,6 +465,14 @@
                     <label for="cfg-pin" class="block text-xs font-bold text-slate-700 mb-1">PIN Secreto</label>
                     <input id="cfg-pin" type="password" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-bold focus:bg-white focus:border-[#4981F3] outline-none">
                 </div>
+                <div class="pt-1 border-t border-slate-100">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label for="cfg-gemini-key" class="block text-xs font-bold text-slate-700">Clave Gemini IA (Escáner de boletas gratis)</label>
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-[#4981F3] hover:underline">Obtener gratis ↗</a>
+                    </div>
+                    <input id="cfg-gemini-key" type="password" placeholder="AIzaSy..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-xs focus:bg-white focus:border-[#4981F3] outline-none">
+                    <p class="text-[10px] text-slate-400 mt-1">Se guarda solo en tu navegador (nunca se sube a GitHub).</p>
+                </div>
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="closeConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cerrar</button>
                     <button type="button" onclick="saveModalConfig()" class="px-5 py-2.5 rounded-xl bg-[#4981F3] hover:bg-blue-600 text-white font-extrabold text-xs">Guardar y Conectar</button>
@@ -457,9 +487,9 @@
     </div>
 
     <script>
-        // Reutiliza las mismas llaves del CRM para no pedir URL/PIN dos veces en el mismo dominio
         const STORAGE_URL_KEY = "easycool_crm_api_url";
         const STORAGE_PIN_KEY = "easycool_crm_api_pin";
+        const STORAGE_GEMINI_KEY = "easycool_gemini_api_key";
 
         let allVentas = [];
         let allGastos = [];
@@ -494,7 +524,8 @@
         function getConfig() {
             return {
                 url: (localStorage.getItem(STORAGE_URL_KEY) || "").trim(),
-                pin: (localStorage.getItem(STORAGE_PIN_KEY) || "").trim()
+                pin: (localStorage.getItem(STORAGE_PIN_KEY) || "").trim(),
+                geminiKey: (localStorage.getItem(STORAGE_GEMINI_KEY) || "").trim()
             };
         }
 
@@ -514,6 +545,7 @@
             const cfg = getConfig();
             document.getElementById("cfg-url").value = cfg.url;
             document.getElementById("cfg-pin").value = cfg.pin;
+            document.getElementById("cfg-gemini-key").value = cfg.geminiKey;
             document.getElementById("modal-config").classList.remove("hidden");
         }
 
@@ -524,20 +556,27 @@
         function saveModalConfig() {
             const url = document.getElementById("cfg-url").value.trim();
             const pin = document.getElementById("cfg-pin").value.trim();
+            const geminiKey = document.getElementById("cfg-gemini-key").value.trim();
             if (!url.startsWith("https://script.google.com/") || !pin) {
                 showToast("Verifica tu URL /exec y tu PIN");
                 return;
             }
             localStorage.setItem(STORAGE_URL_KEY, url);
             localStorage.setItem(STORAGE_PIN_KEY, pin);
+            if (geminiKey) {
+                localStorage.setItem(STORAGE_GEMINI_KEY, geminiKey);
+            } else {
+                localStorage.removeItem(STORAGE_GEMINI_KEY);
+            }
             closeConfigModal();
             initApp();
+            showToast("Configuración guardada");
         }
 
         // ============================================================
-        // SINCRONIZACIÓN CON GOOGLE SHEETS (v2 ?modulo=finanzas)
+        // CARGA DE VENTAS Y GASTOS EN VIVO DESDE GOOGLE SHEETS
         // ============================================================
-        async function loadFinanzasFromCloud(showOkToast = false) {
+        async function loadFinanzasFromCloud(showSuccessToast = false) {
             const cfg = getConfig();
             if (!cfg.url || !cfg.pin) return;
 
@@ -555,23 +594,156 @@
                 const res = await fetch(endpoint, { method: "GET" });
                 const data = await res.json();
 
-                if (!data || !data.ok || data.modulo !== "finanzas") {
-                    throw new Error((data && data.error) || "Asegúrate de haber implementado la Versión 2 en Apps Script.");
+                if (!data || !data.ok) {
+                    throw new Error((data && data.error) || "Respuesta inválida del servidor");
                 }
 
                 allVentas = Array.isArray(data.ventas) ? data.ventas : [];
                 allGastos = Array.isArray(data.gastos) ? data.gastos : [];
+                recalculateAndRender();
 
                 const nowStr = new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
                 document.getElementById("header-subtitle").textContent = `${allVentas.length} ventas • ${allGastos.length} gastos • ${nowStr}`;
-                recalculateAndRender();
-                if (showOkToast) showToast("Finanzas actualizadas desde Google Sheets");
+                if (showSuccessToast) showToast("Finanzas sincronizadas con Google Sheets");
             } catch (err) {
                 errorEl.classList.remove("hidden");
                 document.getElementById("error-detail").textContent = String(err.message || err);
             } finally {
                 loadingEl.classList.add("hidden");
                 if (syncIcon) syncIcon.classList.remove("fa-spin");
+            }
+        }
+
+        // ============================================================
+        // ESCÁNER DE BOLETAS Y FACTURAS CON IA (GEMINI FREE TIER)
+        // ============================================================
+        function compressImageToBase64(file, maxDim = 1280) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error("No se pudo leer la imagen"));
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error("Formato de imagen no compatible"));
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w >= h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+                        resolve(dataUrl.split(",")[1]);
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function scanDocumentWithAI(mode, inputEl) {
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById(mode === "venta" ? "v-scan-status" : "g-scan-status");
+            const cfg = getConfig();
+
+            if (!cfg.geminiKey) {
+                inputEl.value = "";
+                showToast("Pega primero tu clave gratuita de Gemini en ⚙️");
+                if (mode === "venta") closeVentaModal();
+                else closeGastoModal();
+                openConfigModal();
+                return;
+            }
+
+            if (statusEl) statusEl.textContent = "⏳ Leyendo boleta/factura con IA...";
+
+            try {
+                const base64Img = await compressImageToBase64(file);
+
+                const prompt = [
+                    "Eres un asistente contable chileno experto en leer boletas y facturas del SII.",
+                    "Analiza la imagen y devuelve ÚNICAMENTE un objeto JSON válido con estas claves exactas:",
+                    "- fecha: fecha de emisión en formato YYYY-MM-DD (si no se distingue, deja cadena vacía).",
+                    "- documento: elige exactamente uno entre 'Factura', 'Boleta' o 'Sin documento'.",
+                    "- emisor: nombre comercial o razón social de quien emite el documento (proveedor/tienda).",
+                    "- receptor: nombre del cliente receptor si aparece (vacío si es boleta simple).",
+                    "- categoria: elige exactamente una entre 'Equipos', 'Insumos y Materiales', 'Bombas Condensado', 'Flete / Bencina / TAG', 'Herramientas', 'Publicidad', 'Ayudante / Mano Obra', 'Otros'.",
+                    "- descripcion: resumen breve (máx 90 caracteres) de los productos o servicios principales.",
+                    "- monto_bruto: número entero con el TOTAL FINAL pagado en CLP (con IVA incluido, sin puntos ni signo peso).",
+                    "- folio: número de folio o boleta/factura si aparece (vacío si no se ve)."
+                ].join("\n");
+
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
+                const res = await fetch(endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType: "image/jpeg", data: base64Img } }
+                            ]
+                        }],
+                        generationConfig: {
+                            temperature: 0.1,
+                            responseMimeType: "application/json"
+                        }
+                    })
+                });
+
+                const apiData = await res.json();
+                if (!res.ok || apiData.error) {
+                    throw new Error((apiData.error && apiData.error.message) || "Error consultando a Gemini IA");
+                }
+
+                const rawText = apiData.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+                const parsed = JSON.parse(rawText.replace(/```json|```/g, "").trim());
+
+                const validDocs = ["Factura", "Boleta", "Sin documento"];
+                const docVal = validDocs.includes(parsed.documento) ? parsed.documento : (mode === "gasto" ? "Factura" : "Boleta");
+                const montoVal = Math.round(Number(parsed.monto_bruto) || 0);
+                const folioNote = parsed.folio ? `Folio ${parsed.folio}` : "";
+
+                if (mode === "venta") {
+                    if (parsed.fecha && /^\d{4}-\d{2}-\d{2}$/.test(parsed.fecha)) document.getElementById("v-fecha").value = parsed.fecha;
+                    document.getElementById("v-documento").value = docVal;
+                    if (parsed.receptor) document.getElementById("v-cliente").value = parsed.receptor;
+                    if (parsed.descripcion) document.getElementById("v-concepto").value = parsed.descripcion;
+                    if (montoVal > 0) document.getElementById("v-bruto").value = montoVal;
+                    if (folioNote) document.getElementById("v-notas").value = folioNote;
+                    updateVentaPreview();
+                } else {
+                    if (parsed.fecha && /^\d{4}-\d{2}-\d{2}$/.test(parsed.fecha)) document.getElementById("g-fecha").value = parsed.fecha;
+                    document.getElementById("g-documento").value = docVal;
+                    if (parsed.emisor) document.getElementById("g-proveedor").value = parsed.emisor;
+                    const catSelect = document.getElementById("g-categoria");
+                    if (parsed.categoria && Array.from(catSelect.options).some((o) => o.value === parsed.categoria)) {
+                        catSelect.value = parsed.categoria;
+                    }
+                    if (parsed.descripcion) document.getElementById("g-desc").value = parsed.descripcion;
+                    if (montoVal > 0) document.getElementById("g-bruto").value = montoVal;
+                    if (folioNote) document.getElementById("g-notas").value = folioNote;
+                    updateGastoPreview();
+                }
+
+                if (statusEl) statusEl.textContent = "✅ ¡Datos leídos! Revisa y presiona Guardar.";
+                showToast("✨ Boleta/Factura leída con IA");
+            } catch (err) {
+                if (statusEl) statusEl.textContent = "⚠️ No se pudo leer. Revisa tu foto o clave IA.";
+                showToast("Error IA: " + String(err.message || err));
+            } finally {
+                inputEl.value = "";
             }
         }
 
@@ -603,7 +775,7 @@
         }
 
         function getFilteredData() {
-            const selectedYM = document.getElementById("month-picker").value; // YYYY-MM
+            const selectedYM = document.getElementById("month-picker").value;
             const matchPeriod = (fecha) => {
                 if (showAllMonths || !selectedYM) return true;
                 return String(fecha || "").startsWith(selectedYM);
@@ -625,7 +797,7 @@
             const totalGastosBruto = gastos.reduce((acc, g) => acc + (Number(g.bruto) || 0), 0);
             const totalIvaCredito = gastos.reduce((acc, g) => acc + (Number(g.iva) || 0), 0);
 
-            const balanceIva = totalIvaDebito - totalIvaCredito; // >0 paga al SII, <0 remanente a favor
+            const balanceIva = totalIvaDebito - totalIvaCredito;
             const ivaAPagarSII = Math.max(0, balanceIva);
             const remanenteFavor = Math.max(0, -balanceIva);
 
@@ -977,7 +1149,5 @@
 
         window.addEventListener("DOMContentLoaded", initApp);
     </script>
-  </body>
-</html>
 </body>
 </html>
