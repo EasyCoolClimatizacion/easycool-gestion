@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>EasyCool Finanzas & F29 | Ventas, Compras y Utilidad</title>
+    <meta name="theme-color" content="#152136">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fuentes Inter y Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Iconos FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-brand {
+            font-family: 'Montserrat', 'Inter', sans-serif;
+        }
+        /* Logo oficial EasyCool */
+        .ec-logo-circle {
+            width: 42px;
+            height: 42px;
+            background-color: #4981F3;
+            border-radius: 9999px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            padding-right: 7px;
+            gap: 2.5px;
+            flex-shrink: 0;
+        }
+        .ec-bar-1 { width: 25px; height: 5px; background-color: #F1F6FF; border-radius: 9999px; }
+        .ec-bar-2 { width: 20px; height: 5px; background-color: #E4EEFF; border-radius: 9999px; }
+        .ec-bar-3 { width: 15px; height: 5px; background-color: #D2E3FF; border-radius: 9999px; }
+
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 100;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ============================================================ -->
+    <!-- HEADER CORPORATIVO EASYCOOL ERP (MÓDULO 2)                   -->
+    <!-- ============================================================ -->
+    <header class="sticky top-0 z-40 bg-[#152136] text-white border-b border-slate-800 shadow-md">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+            <!-- Identidad y botón volver -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="index.html" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 transition flex-shrink-0" title="Volver al menú principal">
+                    <i class="fas fa-arrow-left text-xs"></i>
+                </a>
+                <div class="ec-logo-circle shadow-sm" aria-hidden="true">
+                    <div class="ec-bar-1"></div>
+                    <div class="ec-bar-2"></div>
+                    <div class="ec-bar-3"></div>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-brand font-black text-sm sm:text-base tracking-tight leading-none truncate">
+                            EASYCOOL FINANZAS
+                        </h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            F29 • Módulo 2
+                        </span>
+                    </div>
+                    <p id="header-subtitle" class="text-[11px] text-slate-300 truncate mt-0.5">
+                        Ventas, Compras e IVA F29
+                    </p>
+                </div>
+            </div>
+
+            <!-- Acciones Rápidas -->
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" onclick="openVentaModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fas fa-plus"></i>
+                    <span class="hidden sm:inline">Venta</span>
+                </button>
+                <button type="button" onclick="openGastoModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fas fa-minus"></i>
+                    <span class="hidden sm:inline">Gasto</span>
+                </button>
+                <button type="button" onclick="loadFinanzasFromCloud(true)" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition" title="Actualizar desde Google Sheets">
+                    <i id="sync-icon" class="fas fa-sync-alt"></i>
+                </button>
+                <button type="button" onclick="openConfigModal()" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs transition" title="Configurar URL y PIN">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- CONTENIDO PRINCIPAL                                          -->
+    <!-- ============================================================ -->
+    <main class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 flex-grow space-y-4">
+
+        <!-- Tarjeta de Conexión Inicial (solo si no hay URL/PIN guardados) -->
+        <section id="setup-banner" class="hidden bg-white rounded-3xl border-2 border-[#4981F3] p-5 sm:p-8 shadow-md max-w-2xl mx-auto my-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#4981F3] flex items-center justify-center text-xl">
+                    <i class="fas fa-plug"></i>
+                </div>
+                <div>
+                    <h2 class="font-brand font-black text-lg text-[#212B3B]">Conecta tu Google Sheets (v2)</h2>
+                    <p class="text-xs text-slate-500">Usa la misma URL /exec y el mismo PIN de tu CRM.</p>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label for="setup-url" class="block text-xs font-bold text-slate-700 mb-1">URL de Apps Script (termina en /exec)</label>
+                    <input id="setup-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-mono focus:border-[#4981F3] focus:bg-white outline-none">
+                </div>
+                <div>
+                    <label for="setup-pin" class="block text-xs font-bold text-slate-700 mb-1">Tu PIN Secreto</label>
+                    <input id="setup-pin" type="password" value="1811" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold focus:border-[#4981F3] focus:bg-white outline-none">
+                </div>
+                <button type="button" onclick="saveInitialSetup()" class="w-full py-3 px-4 rounded-xl bg-[#4981F3] hover:bg-blue-600 text-white font-extrabold text-sm shadow-md transition">
+                    Conectar y Abrir Finanzas
+                </button>
+            </div>
+        </section>
+
+        <!-- Panel Operativo -->
+        <div id="finanzas-workspace" class="hidden space-y-4">
+
+            <!-- Barra de Periodo + Botones grandes móviles -->
+            <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold uppercase text-slate-500">Período:</span>
+                    <input id="month-picker" type="month" onchange="onPeriodChange()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 outline-none focus:border-[#4981F3]">
+                    <button type="button" id="btn-all-months" onclick="toggleAllMonths()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        Ver Todo el Año
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:flex gap-2">
+                    <button type="button" onclick="openVentaModal()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow-xs">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Registrar Venta</span>
+                    </button>
+                    <button type="button" onclick="openGastoModal()" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5 shadow-xs">
+                        <i class="fas fa-minus-circle"></i>
+                        <span>Registrar Gasto</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4 KPIs Financieros del Mes -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                <!-- Ventas -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10.5px] font-extrabold uppercase text-emerald-700">Ingresos / Ventas</span>
+                        <i class="fas fa-arrow-trend-up text-emerald-500 text-sm"></i>
+                    </div>
+                    <strong id="kpi-ventas" class="block font-brand text-xl sm:text-2xl font-black text-[#212B3B] mt-1">$0</strong>
+                    <span id="kpi-ventas-sub" class="text-[10.5px] text-slate-500 font-medium block mt-0.5">0 ventas • Débito: $0</span>
+                </div>
+
+                <!-- Compras / Gastos -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10.5px] font-extrabold uppercase text-rose-700">Compras y Gastos</span>
+                        <i class="fas fa-receipt text-rose-500 text-sm"></i>
+                    </div>
+                    <strong id="kpi-gastos" class="block font-brand text-xl sm:text-2xl font-black text-[#212B3B] mt-1">$0</strong>
+                    <span id="kpi-gastos-sub" class="text-[10.5px] text-slate-500 font-medium block mt-0.5">0 gastos • Crédito: $0</span>
+                </div>
+
+                <!-- IVA F29 -->
+                <div id="kpi-f29-card" class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span id="kpi-f29-label" class="text-[10.5px] font-extrabold uppercase text-amber-800">IVA F29 Estimado</span>
+                        <i class="fas fa-landmark text-amber-600 text-sm"></i>
+                    </div>
+                    <strong id="kpi-f29" class="block font-brand text-xl sm:text-2xl font-black text-amber-950 mt-1">$0</strong>
+                    <span id="kpi-f29-sub" class="text-[10.5px] text-amber-800 font-medium block mt-0.5">Débito menos Crédito</span>
+                </div>
+
+                <!-- Utilidad Real al Bolsillo -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10.5px] font-extrabold uppercase text-emerald-800">💰 Libre al Bolsillo</span>
+                        <i class="fas fa-wallet text-emerald-600 text-sm"></i>
+                    </div>
+                    <strong id="kpi-utilidad" class="block font-brand text-xl sm:text-2xl font-black text-emerald-950 mt-1">$0</strong>
+                    <span id="kpi-utilidad-sub" class="text-[10.5px] text-emerald-800 font-medium block mt-0.5">Descontando gastos y F29</span>
+                </div>
+            </section>
+
+            <!-- Caja Resumen F29 para Contador -->
+            <section class="bg-[#152136] text-white rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-300">Pre-Cierre F29 (SII Chile)</span>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                        <span>Ventas Netas: <strong id="f29-neto-v" class="text-white">$0</strong></span>
+                        <span>IVA Débito: <strong id="f29-deb" class="text-amber-300">$0</strong></span>
+                        <span>IVA Crédito (Facturas): <strong id="f29-cred" class="text-emerald-300">$0</strong></span>
+                    </div>
+                </div>
+                <button type="button" onclick="copyF29Summary()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0">
+                    <i class="fas fa-copy"></i>
+                    <span>Copiar Resumen F29</span>
+                </button>
+            </section>
+
+            <!-- Estado de Carga / Error -->
+            <div id="loading-state" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                <i class="fas fa-circle-notch fa-spin text-2xl text-[#4981F3] mb-2"></i>
+                <p class="text-sm font-bold text-slate-700">Sincronizando Ventas y Gastos desde Google Sheets...</p>
+            </div>
+
+            <div id="error-state" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <strong class="block text-sm font-extrabold text-rose-900">Error de conexión con Google Sheets</strong>
+                    <span id="error-detail" class="block mt-0.5">Revisa tu URL /exec y que hayas publicado la Versión 2 en Apps Script.</span>
+                </div>
+                <button type="button" onclick="openConfigModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0">
+                    Revisar Conexión
+                </button>
+            </div>
+
+            <!-- Pestañas de Movimientos + Buscador -->
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="p-3 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-tab="all" onclick="setMovTab('all')" class="mov-tab px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#212B3B] text-white transition">
+                            Todos
+                        </button>
+                        <button type="button" data-tab="ventas" onclick="setMovTab('ventas')" class="mov-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            Solo Ventas
+                        </button>
+                        <button type="button" data-tab="gastos" onclick="setMovTab('gastos')" class="mov-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            Solo Compras/Gastos
+                        </button>
+                    </div>
+                    <div class="relative w-full sm:w-64">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="search-mov" type="text" oninput="renderMovements()" placeholder="Buscar cliente, proveedor..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#4981F3] text-xs outline-none">
+                    </div>
+                </div>
+
+                <!-- Lista de Movimientos -->
+                <div id="movements-list" class="divide-y divide-slate-100"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: REGISTRAR NUEVA VENTA                                 -->
+    <!-- ============================================================ -->
+    <div id="modal-venta" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeVentaModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-emerald-600 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">Hoja "Ventas" en Google Sheets</span>
+                    <h3 class="font-brand font-black text-base">Registrar Nueva Venta</h3>
+                </div>
+                <button type="button" onclick="closeVentaModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+            </div>
+
+            <form id="form-venta" onsubmit="submitVenta(event)" class="p-5 space-y-3 text-xs sm:text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="v-fecha" class="block text-xs font-bold text-slate-700 mb-1">Fecha *</label>
+                        <input id="v-fecha" type="date" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="v-documento" class="block text-xs font-bold text-slate-700 mb-1">Documento SII *</label>
+                        <select id="v-documento" onchange="updateVentaPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-semibold focus:bg-white focus:border-emerald-500 outline-none">
+                            <option value="Boleta">Boleta Electrónica (con IVA)</option>
+                            <option value="Factura">Factura Afecta (con IVA)</option>
+                            <option value="Sin documento">Sin documento / Exento</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="v-cliente" class="block text-xs font-bold text-slate-700 mb-1">Cliente *</label>
+                    <input id="v-cliente" type="text" required placeholder="Ej. Camila Soto / Edificio Providencia" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-emerald-500 outline-none">
+                </div>
+
+                <div>
+                    <label for="v-concepto" class="block text-xs font-bold text-slate-700 mb-1">Servicio / Equipo Vendido *</label>
+                    <input id="v-concepto" type="text" required placeholder="Ej. Daikin 12.000 BTU Llave en Mano / Mantención Pack" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-emerald-500 outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="v-bruto" class="block text-xs font-bold text-slate-700 mb-1">Monto Total Cobrado ($) *</label>
+                        <input id="v-bruto" type="number" min="1" required placeholder="Ej. 519900" oninput="updateVentaPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-black text-base focus:bg-white focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="v-pago" class="block text-xs font-bold text-slate-700 mb-1">Medio de Pago</label>
+                        <select id="v-pago" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-semibold focus:bg-white focus:border-emerald-500 outline-none">
+                            <option value="Transferencia">Transferencia BCI</option>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Tarjeta">Tarjeta Débito/Crédito</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Desglose IVA en vivo -->
+                <div id="v-preview" class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-[11px] text-emerald-900 flex justify-between">
+                    <span>Neto: <strong id="v-prev-neto">$0</strong></span>
+                    <span>IVA Débito (19%): <strong id="v-prev-iva">$0</strong></span>
+                </div>
+
+                <div>
+                    <label for="v-notas" class="block text-xs font-bold text-slate-700 mb-1">Notas (opcional)</label>
+                    <input id="v-notas" type="text" placeholder="Ej. Folio boleta, abono 50%, comuna..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-emerald-500 outline-none">
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeVentaModal()" class="w-1/3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+                    <button type="submit" id="btn-save-venta" class="w-2/3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+                        Guardar Venta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: REGISTRAR NUEVA COMPRA / GASTO                        -->
+    <!-- ============================================================ -->
+    <div id="modal-gasto" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeGastoModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-100 block">Hoja "Compras_Gastos" en Google Sheets</span>
+                    <h3 class="font-brand font-black text-base">Registrar Compra o Gasto</h3>
+                </div>
+                <button type="button" onclick="closeGastoModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+            </div>
+
+            <form id="form-gasto" onsubmit="submitGasto(event)" class="p-5 space-y-3 text-xs sm:text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="g-fecha" class="block text-xs font-bold text-slate-700 mb-1">Fecha *</label>
+                        <input id="g-fecha" type="date" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-rose-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="g-documento" class="block text-xs font-bold text-slate-700 mb-1">Documento *</label>
+                        <select id="g-documento" onchange="updateGastoPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-semibold focus:bg-white focus:border-rose-500 outline-none">
+                            <option value="Factura">Factura (Suma IVA Crédito F29)</option>
+                            <option value="Boleta">Boleta (Sin crédito IVA)</option>
+                            <option value="Sin documento">Sin documento / Flete / Peaje</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="g-proveedor" class="block text-xs font-bold text-slate-700 mb-1">Proveedor *</label>
+                        <input id="g-proveedor" type="text" required placeholder="Ej. Acondiparts / Copec / Sodimac" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-rose-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="g-categoria" class="block text-xs font-bold text-slate-700 mb-1">Categoría</label>
+                        <select id="g-categoria" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-semibold focus:bg-white focus:border-rose-500 outline-none">
+                            <option value="Equipos">Equipos A/C</option>
+                            <option value="Insumos y Materiales">Insumos y Materiales</option>
+                            <option value="Bombas Condensado">Bombas Condensado</option>
+                            <option value="Flete / Bencina / TAG">Flete / Bencina / TAG</option>
+                            <option value="Herramientas">Herramientas</option>
+                            <option value="Publicidad">Publicidad (IG/Meta)</option>
+                            <option value="Ayudante / Mano Obra">Ayudante / Mano Obra</option>
+                            <option value="Otros">Otros Gastos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="g-desc" class="block text-xs font-bold text-slate-700 mb-1">Descripción *</label>
+                    <input id="g-desc" type="text" required placeholder="Ej. Equipo Daikin 12k + 2 canaletas 100x50 + soporte" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-rose-500 outline-none">
+                </div>
+
+                <div>
+                    <label for="g-bruto" class="block text-xs font-bold text-slate-700 mb-1">Monto Total Pagado (IVA incluido) *</label>
+                    <input id="g-bruto" type="number" min="1" required placeholder="Ej. 285588" oninput="updateGastoPreview()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-black text-base focus:bg-white focus:border-rose-500 outline-none">
+                </div>
+
+                <!-- Desglose IVA Crédito en vivo -->
+                <div class="bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-[11px] text-rose-900 flex justify-between">
+                    <span>Neto: <strong id="g-prev-neto">$0</strong></span>
+                    <span>IVA Crédito F29: <strong id="g-prev-iva">$0</strong></span>
+                </div>
+
+                <div>
+                    <label for="g-notas" class="block text-xs font-bold text-slate-700 mb-1">Notas (opcional)</label>
+                    <input id="g-notas" type="text" placeholder="Ej. N° factura o cliente asociado..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:border-rose-500 outline-none">
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeGastoModal()" class="w-1/3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+                    <button type="submit" id="btn-save-gasto" class="w-2/3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm transition">
+                        Guardar Gasto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: CONFIGURACIÓN DE CONEXIÓN                             -->
+    <!-- ============================================================ -->
+    <div id="modal-config" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeConfigModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-[#152136] text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-brand font-black text-base">Conexión Google Sheets</h3>
+                <button type="button" onclick="closeConfigModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs sm:text-sm">
+                <div>
+                    <label for="cfg-url" class="block text-xs font-bold text-slate-700 mb-1">URL Apps Script (/exec)</label>
+                    <input id="cfg-url" type="url" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-xs focus:bg-white focus:border-[#4981F3] outline-none">
+                </div>
+                <div>
+                    <label for="cfg-pin" class="block text-xs font-bold text-slate-700 mb-1">PIN Secreto</label>
+                    <input id="cfg-pin" type="password" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-bold focus:bg-white focus:border-[#4981F3] outline-none">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cerrar</button>
+                    <button type="button" onclick="saveModalConfig()" class="px-5 py-2.5 rounded-xl bg-[#4981F3] hover:bg-blue-600 text-white font-extrabold text-xs">Guardar y Conectar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-full shadow-xl border border-slate-700">
+        Listo
+    </div>
+
+    <script>
+        // Reutiliza las mismas llaves del CRM para no pedir URL/PIN dos veces en el mismo dominio
+        const STORAGE_URL_KEY = "easycool_crm_api_url";
+        const STORAGE_PIN_KEY = "easycool_crm_api_pin";
+
+        let allVentas = [];
+        let allGastos = [];
+        let showAllMonths = false;
+        let currentMovTab = "all";
+        let lastSummary = null;
+
+        function formatCLP(n) {
+            const val = Math.round(Number(n) || 0);
+            const sign = val < 0 ? "-" : "";
+            return sign + "$" + Math.abs(val).toLocaleString("es-CL");
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add("show");
+            clearTimeout(window._finToast);
+            window._finToast = setTimeout(() => el.classList.remove("show"), 2800);
+        }
+
+        function getConfig() {
+            return {
+                url: (localStorage.getItem(STORAGE_URL_KEY) || "").trim(),
+                pin: (localStorage.getItem(STORAGE_PIN_KEY) || "").trim()
+            };
+        }
+
+        function saveInitialSetup() {
+            const url = document.getElementById("setup-url").value.trim();
+            const pin = document.getElementById("setup-pin").value.trim();
+            if (!url.startsWith("https://script.google.com/") || !pin) {
+                showToast("Verifica tu URL /exec y tu PIN");
+                return;
+            }
+            localStorage.setItem(STORAGE_URL_KEY, url);
+            localStorage.setItem(STORAGE_PIN_KEY, pin);
+            initApp();
+        }
+
+        function openConfigModal() {
+            const cfg = getConfig();
+            document.getElementById("cfg-url").value = cfg.url;
+            document.getElementById("cfg-pin").value = cfg.pin;
+            document.getElementById("modal-config").classList.remove("hidden");
+        }
+
+        function closeConfigModal() {
+            document.getElementById("modal-config").classList.add("hidden");
+        }
+
+        function saveModalConfig() {
+            const url = document.getElementById("cfg-url").value.trim();
+            const pin = document.getElementById("cfg-pin").value.trim();
+            if (!url.startsWith("https://script.google.com/") || !pin) {
+                showToast("Verifica tu URL /exec y tu PIN");
+                return;
+            }
+            localStorage.setItem(STORAGE_URL_KEY, url);
+            localStorage.setItem(STORAGE_PIN_KEY, pin);
+            closeConfigModal();
+            initApp();
+        }
+
+        // ============================================================
+        // SINCRONIZACIÓN CON GOOGLE SHEETS (v2 ?modulo=finanzas)
+        // ============================================================
+        async function loadFinanzasFromCloud(showOkToast = false) {
+            const cfg = getConfig();
+            if (!cfg.url || !cfg.pin) return;
+
+            const loadingEl = document.getElementById("loading-state");
+            const errorEl = document.getElementById("error-state");
+            const syncIcon = document.getElementById("sync-icon");
+
+            loadingEl.classList.remove("hidden");
+            errorEl.classList.add("hidden");
+            if (syncIcon) syncIcon.classList.add("fa-spin");
+
+            try {
+                const sep = cfg.url.includes("?") ? "&" : "?";
+                const endpoint = `${cfg.url}${sep}pin=${encodeURIComponent(cfg.pin)}&modulo=finanzas&_t=${Date.now()}`;
+                const res = await fetch(endpoint, { method: "GET" });
+                const data = await res.json();
+
+                if (!data || !data.ok || data.modulo !== "finanzas") {
+                    throw new Error((data && data.error) || "Asegúrate de haber implementado la Versión 2 en Apps Script.");
+                }
+
+                allVentas = Array.isArray(data.ventas) ? data.ventas : [];
+                allGastos = Array.isArray(data.gastos) ? data.gastos : [];
+
+                const nowStr = new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+                document.getElementById("header-subtitle").textContent = `${allVentas.length} ventas • ${allGastos.length} gastos • ${nowStr}`;
+                recalculateAndRender();
+                if (showOkToast) showToast("Finanzas actualizadas desde Google Sheets");
+            } catch (err) {
+                errorEl.classList.remove("hidden");
+                document.getElementById("error-detail").textContent = String(err.message || err);
+            } finally {
+                loadingEl.classList.add("hidden");
+                if (syncIcon) syncIcon.classList.remove("fa-spin");
+            }
+        }
+
+        // ============================================================
+        // FILTROS DE PERIODO Y CÁLCULO DE F29 / UTILIDAD
+        // ============================================================
+        function onPeriodChange() {
+            showAllMonths = false;
+            updateAllMonthsButton();
+            recalculateAndRender();
+        }
+
+        function toggleAllMonths() {
+            showAllMonths = !showAllMonths;
+            updateAllMonthsButton();
+            recalculateAndRender();
+        }
+
+        function updateAllMonthsButton() {
+            const btn = document.getElementById("btn-all-months");
+            if (!btn) return;
+            if (showAllMonths) {
+                btn.className = "px-3 py-2 rounded-xl border border-[#4981F3] bg-[#4981F3] text-white text-xs font-extrabold transition";
+                btn.textContent = "Mostrando Todo";
+            } else {
+                btn.className = "px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition";
+                btn.textContent = "Ver Todo";
+            }
+        }
+
+        function getFilteredData() {
+            const selectedYM = document.getElementById("month-picker").value; // YYYY-MM
+            const matchPeriod = (fecha) => {
+                if (showAllMonths || !selectedYM) return true;
+                return String(fecha || "").startsWith(selectedYM);
+            };
+            return {
+                ventas: allVentas.filter((v) => matchPeriod(v.fecha)),
+                gastos: allGastos.filter((g) => matchPeriod(g.fecha)),
+                periodoLabel: showAllMonths ? "Histórico Completo" : selectedYM
+            };
+        }
+
+        function recalculateAndRender() {
+            const { ventas, gastos, periodoLabel } = getFilteredData();
+
+            const totalVentasBruto = ventas.reduce((acc, v) => acc + (Number(v.bruto) || 0), 0);
+            const totalVentasNeto = ventas.reduce((acc, v) => acc + (Number(v.neto) || 0), 0);
+            const totalIvaDebito = ventas.reduce((acc, v) => acc + (Number(v.iva) || 0), 0);
+
+            const totalGastosBruto = gastos.reduce((acc, g) => acc + (Number(g.bruto) || 0), 0);
+            const totalIvaCredito = gastos.reduce((acc, g) => acc + (Number(g.iva) || 0), 0);
+
+            const balanceIva = totalIvaDebito - totalIvaCredito; // >0 paga al SII, <0 remanente a favor
+            const ivaAPagarSII = Math.max(0, balanceIva);
+            const remanenteFavor = Math.max(0, -balanceIva);
+
+            const utilidadBolsillo = totalVentasBruto - totalGastosBruto - ivaAPagarSII;
+            const margenPct = totalVentasBruto > 0 ? Math.round((utilidadBolsillo / totalVentasBruto) * 100) : 0;
+
+            document.getElementById("kpi-ventas").textContent = formatCLP(totalVentasBruto);
+            document.getElementById("kpi-ventas-sub").textContent = `${ventas.length} ventas • Débito: ${formatCLP(totalIvaDebito)}`;
+
+            document.getElementById("kpi-gastos").textContent = formatCLP(totalGastosBruto);
+            document.getElementById("kpi-gastos-sub").textContent = `${gastos.length} gastos • Crédito: ${formatCLP(totalIvaCredito)}`;
+
+            const f29Card = document.getElementById("kpi-f29-card");
+            const f29Label = document.getElementById("kpi-f29-label");
+            const f29Val = document.getElementById("kpi-f29");
+            const f29Sub = document.getElementById("kpi-f29-sub");
+
+            if (balanceIva >= 0) {
+                f29Card.className = "bg-amber-50 border border-amber-200 rounded-2xl p-3.5 shadow-xs";
+                f29Label.textContent = "IVA F29 a Pagar (SII)";
+                f29Val.textContent = formatCLP(ivaAPagarSII);
+                f29Sub.textContent = "Guardar para el día 20";
+            } else {
+                f29Card.className = "bg-blue-50 border border-blue-200 rounded-2xl p-3.5 shadow-xs";
+                f29Label.textContent = "IVA Remanente a Favor";
+                f29Val.textContent = formatCLP(remanenteFavor);
+                f29Sub.textContent = "Saldo a favor próximo mes";
+            }
+
+            document.getElementById("kpi-utilidad").textContent = formatCLP(utilidadBolsillo);
+            document.getElementById("kpi-utilidad-sub").textContent = totalVentasBruto > 0
+                ? `Margen libre aprox.: ${margenPct}%`
+                : "Descontando gastos y F29";
+
+            document.getElementById("f29-neto-v").textContent = formatCLP(totalVentasNeto);
+            document.getElementById("f29-deb").textContent = formatCLP(totalIvaDebito);
+            document.getElementById("f29-cred").textContent = formatCLP(totalIvaCredito);
+
+            lastSummary = {
+                periodoLabel,
+                totalVentasBruto,
+                totalVentasNeto,
+                totalIvaDebito,
+                totalGastosBruto,
+                totalIvaCredito,
+                balanceIva,
+                ivaAPagarSII,
+                remanenteFavor,
+                utilidadBolsillo,
+                nVentas: ventas.length,
+                nGastos: gastos.length
+            };
+
+            renderMovements();
+        }
+
+        function setMovTab(tab) {
+            currentMovTab = tab;
+            document.querySelectorAll(".mov-tab").forEach((btn) => {
+                const active = btn.dataset.tab === tab;
+                btn.className = active
+                    ? "mov-tab px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#212B3B] text-white transition"
+                    : "mov-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition";
+            });
+            renderMovements();
+        }
+
+        function renderMovements() {
+            const container = document.getElementById("movements-list");
+            const q = (document.getElementById("search-mov").value || "").toLowerCase().trim();
+            const { ventas, gastos } = getFilteredData();
+
+            const items = [];
+            if (currentMovTab === "all" || currentMovTab === "ventas") {
+                ventas.forEach((v) => items.push({ kind: "venta", ...v }));
+            }
+            if (currentMovTab === "all" || currentMovTab === "gastos") {
+                gastos.forEach((g) => items.push({ kind: "gasto", ...g }));
+            }
+
+            const filtered = items.filter((it) => {
+                if (!q) return true;
+                const text = [it.cliente, it.concepto, it.proveedor, it.categoria, it.descripcion, it.documento, it.notas].join(" ").toLowerCase();
+                return text.includes(q);
+            });
+
+            filtered.sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "") || String(b.id || "").localeCompare(String(a.id || "")));
+
+            if (!filtered.length) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-slate-500">
+                        <i class="fas fa-file-invoice-dollar text-2xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-bold text-slate-700">Sin movimientos en este período</p>
+                        <p class="text-xs mt-1">Toca <strong>Registrar Venta</strong> o <strong>Registrar Gasto</strong> para empezar.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map((it) => {
+                const isVenta = it.kind === "venta";
+                const title = isVenta ? it.cliente : it.proveedor;
+                const desc = isVenta ? it.concepto : `${it.categoria} — ${it.descripcion}`;
+                const badgeDoc = it.documento === "Factura"
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">Factura</span>`
+                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(it.documento)}</span>`;
+                const ivaText = isVenta
+                    ? `Débito: ${formatCLP(it.iva)}`
+                    : (it.iva > 0 ? `Crédito F29: ${formatCLP(it.iva)}` : "Sin crédito IVA");
+
+                return `
+                    <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${isVenta ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">
+                                <i class="fas ${isVenta ? "fa-arrow-up" : "fa-arrow-down"} text-xs"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <strong class="text-xs sm:text-sm font-black text-[#212B3B] truncate">${escapeHtml(title)}</strong>
+                                    ${badgeDoc}
+                                </div>
+                                <p class="text-[11px] text-slate-600 truncate mt-0.5">${escapeHtml(desc)}</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">
+                                    ${escapeHtml(it.fecha || "Sin fecha")} • ${ivaText}${it.medioPago ? " • " + escapeHtml(it.medioPago) : ""}${it.notas ? " • " + escapeHtml(it.notas) : ""}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 flex-shrink-0">
+                            <div class="text-right">
+                                <strong class="block font-brand font-black text-xs sm:text-sm ${isVenta ? "text-emerald-700" : "text-rose-700"}">
+                                    ${isVenta ? "+" : "-"}${formatCLP(it.bruto)}
+                                </strong>
+                                <span class="block text-[9.5px] text-slate-400">Neto ${formatCLP(it.neto)}</span>
+                            </div>
+                            <button type="button" onclick="deleteRecord('${it.kind}', '${escapeHtml(it.id)}')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center transition" title="Eliminar registro">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function copyF29Summary() {
+            if (!lastSummary) return;
+            const s = lastSummary;
+            const lineaIva = s.balanceIva >= 0
+                ? `• IVA F29 Estimado a Pagar: ${formatCLP(s.ivaAPagarSII)}`
+                : `• IVA Remanente a Favor: ${formatCLP(s.remanenteFavor)}`;
+
+            const txt = [
+                `RESUMEN FINANCIERO EASYCOOL (${s.periodoLabel})`,
+                `• Ventas Totales (${s.nVentas}): ${formatCLP(s.totalVentasBruto)} (Neto: ${formatCLP(s.totalVentasNeto)} | IVA Débito: ${formatCLP(s.totalIvaDebito)})`,
+                `• Compras/Gastos (${s.nGastos}): ${formatCLP(s.totalGastosBruto)} (IVA Crédito Facturas: ${formatCLP(s.totalIvaCredito)})`,
+                lineaIva,
+                `• Utilidad Libre Estimada al Bolsillo: ${formatCLP(s.utilidadBolsillo)}`
+            ].join("\n");
+
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = txt;
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+                showToast("Resumen F29 copiado al portapapeles");
+            } catch (e) {
+                showToast("No se pudo copiar");
+            }
+        }
+
+        // ============================================================
+        // MODALES Y GUARDADO (VENTA / GASTO / ELIMINAR)
+        // ============================================================
+        function openVentaModal() {
+            document.getElementById("form-venta").reset();
+            document.getElementById("v-fecha").value = new Date().toISOString().slice(0, 10);
+            updateVentaPreview();
+            document.getElementById("modal-venta").classList.remove("hidden");
+        }
+
+        function closeVentaModal() {
+            document.getElementById("modal-venta").classList.add("hidden");
+        }
+
+        function updateVentaPreview() {
+            const bruto = Math.round(Number(document.getElementById("v-bruto").value) || 0);
+            const doc = document.getElementById("v-documento").value;
+            const afecto = (doc === "Boleta" || doc === "Factura");
+            const neto = afecto ? Math.round(bruto / 1.19) : bruto;
+            const iva = afecto ? (bruto - neto) : 0;
+            document.getElementById("v-prev-neto").textContent = formatCLP(neto);
+            document.getElementById("v-prev-iva").textContent = formatCLP(iva);
+        }
+
+        async function submitVenta(e) {
+            e.preventDefault();
+            const cfg = getConfig();
+            const btn = document.getElementById("btn-save-venta");
+            btn.disabled = true;
+            btn.textContent = "Guardando...";
+
+            const payload = {
+                pin: cfg.pin,
+                action: "add_venta",
+                fecha: document.getElementById("v-fecha").value,
+                cliente: document.getElementById("v-cliente").value.trim(),
+                concepto: document.getElementById("v-concepto").value.trim(),
+                documento: document.getElementById("v-documento").value,
+                bruto: Number(document.getElementById("v-bruto").value) || 0,
+                medioPago: document.getElementById("v-pago").value,
+                notas: document.getElementById("v-notas").value.trim()
+            };
+
+            try {
+                const res = await fetch(cfg.url, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!data || !data.ok) throw new Error((data && data.error) || "Error al guardar");
+                closeVentaModal();
+                showToast("¡Venta registrada en Google Sheets!");
+                await loadFinanzasFromCloud(false);
+            } catch (err) {
+                showToast("Error: " + String(err.message || err));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Guardar Venta";
+            }
+        }
+
+        function openGastoModal() {
+            document.getElementById("form-gasto").reset();
+            document.getElementById("g-fecha").value = new Date().toISOString().slice(0, 10);
+            updateGastoPreview();
+            document.getElementById("modal-gasto").classList.remove("hidden");
+        }
+
+        function closeGastoModal() {
+            document.getElementById("modal-gasto").classList.add("hidden");
+        }
+
+        function updateGastoPreview() {
+            const bruto = Math.round(Number(document.getElementById("g-bruto").value) || 0);
+            const doc = document.getElementById("g-documento").value;
+            const daCredito = (doc === "Factura");
+            const neto = daCredito ? Math.round(bruto / 1.19) : bruto;
+            const iva = daCredito ? (bruto - neto) : 0;
+            document.getElementById("g-prev-neto").textContent = formatCLP(neto);
+            document.getElementById("g-prev-iva").textContent = formatCLP(iva);
+        }
+
+        async function submitGasto(e) {
+            e.preventDefault();
+            const cfg = getConfig();
+            const btn = document.getElementById("btn-save-gasto");
+            btn.disabled = true;
+            btn.textContent = "Guardando...";
+
+            const payload = {
+                pin: cfg.pin,
+                action: "add_gasto",
+                fecha: document.getElementById("g-fecha").value,
+                proveedor: document.getElementById("g-proveedor").value.trim(),
+                categoria: document.getElementById("g-categoria").value,
+                descripcion: document.getElementById("g-desc").value.trim(),
+                documento: document.getElementById("g-documento").value,
+                bruto: Number(document.getElementById("g-bruto").value) || 0,
+                notas: document.getElementById("g-notas").value.trim()
+            };
+
+            try {
+                const res = await fetch(cfg.url, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!data || !data.ok) throw new Error((data && data.error) || "Error al guardar");
+                closeGastoModal();
+                showToast("¡Gasto registrado en Google Sheets!");
+                await loadFinanzasFromCloud(false);
+            } catch (err) {
+                showToast("Error: " + String(err.message || err));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Guardar Gasto";
+            }
+        }
+
+        async function deleteRecord(kind, id) {
+            if (!id) return;
+            const cfg = getConfig();
+            showToast("Eliminando registro...");
+
+            try {
+                const res = await fetch(cfg.url, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        pin: cfg.pin,
+                        action: kind === "venta" ? "delete_venta" : "delete_gasto",
+                        id: id
+                    })
+                });
+                const data = await res.json();
+                if (!data || !data.ok) throw new Error((data && data.error) || "No se pudo eliminar");
+                showToast("Registro eliminado");
+                await loadFinanzasFromCloud(false);
+            } catch (err) {
+                showToast("Error al eliminar: " + String(err.message || err));
+            }
+        }
+
+        // ============================================================
+        // ARRANQUE INICIAL
+        // ============================================================
+        function initApp() {
+            const cfg = getConfig();
+            const setupEl = document.getElementById("setup-banner");
+            const workEl = document.getElementById("finanzas-workspace");
+            const picker = document.getElementById("month-picker");
+            if (picker && !picker.value) {
+                picker.value = new Date().toISOString().slice(0, 7);
+            }
+
+            if (!cfg.url || !cfg.pin) {
+                setupEl.classList.remove("hidden");
+                workEl.classList.add("hidden");
+            } else {
+                setupEl.classList.add("hidden");
+                workEl.classList.remove("hidden");
+                loadFinanzasFromCloud(false);
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closeVentaModal();
+                closeGastoModal();
+                closeConfigModal();
+            }
+        });
+
+        window.addEventListener("DOMContentLoaded", initApp);
+    </script>
+  </body>
+</html>
+</body>
+</html>
