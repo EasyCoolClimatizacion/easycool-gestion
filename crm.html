@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>EasyCool CRM | Gestión de Clientes y Recordatorios</title>
+    <title>EasyCool CRM | Gestión de Clientes, Mapa y Recordatorios</title>
+    <!-- Versión CRM con Waze/Maps, Eliminar y Mapa de Calor -->
     <meta name="theme-color" content="#152136">
 
     <!-- Tailwind CSS -->
@@ -16,6 +17,11 @@
 
     <!-- Iconos FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Leaflet + Plugin Mapa de Calor (100% Gratis / OpenStreetMap) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 
     <style>
         body {
@@ -54,11 +60,23 @@
             opacity: 0;
             pointer-events: none;
             transition: all 0.25s ease;
-            z-index: 100;
+            z-index: 120;
         }
         #toast.show {
             opacity: 1;
             transform: translateX(-50%) translateY(0);
+        }
+
+        /* Ajuste contenedor Leaflet */
+        #clients-map-canvas {
+            width: 100%;
+            height: 390px;
+            z-index: 1;
+        }
+        @media (min-width: 768px) {
+            #clients-map-canvas {
+                height: 460px;
+            }
         }
     </style>
 </head>
@@ -69,8 +87,11 @@
     <!-- ============================================================ -->
     <header class="sticky top-0 z-40 bg-[#152136] text-white border-b border-slate-800 shadow-md">
         <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
-            <!-- Identidad -->
-            <div class="flex items-center gap-2.5 min-w-0">
+            <!-- Identidad y botón volver -->
+            <div class="flex items-center gap-2 min-w-0">
+                <a href="index.html" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 transition flex-shrink-0" title="Volver al menú principal">
+                    <i class="fas fa-arrow-left text-xs"></i>
+                </a>
                 <div class="ec-logo-circle shadow-sm" aria-hidden="true">
                     <div class="ec-bar-1"></div>
                     <div class="ec-bar-2"></div>
@@ -92,15 +113,17 @@
             </div>
 
             <!-- Acciones Rápidas -->
-            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                <button type="button" onclick="openNewClientModal()" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm">
-                    <i class="fas fa-plus"></i>
-                    <span class="hidden sm:inline">Nuevo Registro</span>
-                    <span class="sm:hidden">Nuevo</span>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" onclick="openHeatmapModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm" title="Ver mapa de calor de clientes">
+                    <i class="fas fa-fire"></i>
+                    <span class="hidden sm:inline">Mapa Calor</span>
                 </button>
-                <button type="button" onclick="loadClientsFromCloud(true)" id="btn-sync" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition flex items-center gap-1.5" title="Actualizar desde Google Sheets">
+                <button type="button" onclick="openNewClientModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fas fa-plus"></i>
+                    <span class="hidden sm:inline">Nuevo</span>
+                </button>
+                <button type="button" onclick="loadClientsFromCloud(true)" id="btn-sync" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition flex items-center gap-1.5" title="Actualizar desde Google Sheets">
                     <i id="sync-icon" class="fas fa-sync-alt"></i>
-                    <span class="hidden md:inline">Actualizar</span>
                 </button>
                 <button type="button" onclick="openConfigModal()" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs transition" title="Configurar conexión URL y PIN">
                     <i class="fas fa-cog"></i>
@@ -114,7 +137,7 @@
     <!-- ============================================================ -->
     <main class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 flex-grow space-y-4">
 
-        <!-- Tarjeta de Bienvenida / Conexión Inicial (se oculta cuando ya está conectado) -->
+        <!-- Tarjeta de Bienvenida / Conexión Inicial -->
         <section id="setup-banner" class="hidden bg-white rounded-3xl border-2 border-[#4981F3] p-5 sm:p-8 shadow-md max-w-2xl mx-auto my-6">
             <div class="flex items-center gap-3 mb-4">
                 <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#4981F3] flex items-center justify-center text-xl">
@@ -219,22 +242,29 @@
                     </div>
                 </div>
 
-                <!-- Filtros rápidos -->
-                <div class="flex flex-wrap gap-1.5" id="filter-pills">
-                    <button type="button" data-filter="all" onclick="setStatusFilter('all')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#212B3B] text-white transition">
-                        Todos
-                    </button>
-                    <button type="button" data-filter="urgent" onclick="setStatusFilter('urgent')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 transition">
-                        🚨 Contactar YA
-                    </button>
-                    <button type="button" data-filter="soon" onclick="setStatusFilter('soon')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 transition">
-                        ⚠️ Próximos 30 días
-                    </button>
-                    <button type="button" data-filter="ok" onclick="setStatusFilter('ok')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">
-                        ✅ Al día
-                    </button>
-                    <button type="button" data-filter="other" onclick="setStatusFilter('other')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 transition">
-                        📋 Solo Visita / Sin rec.
+                <!-- Filtros rápidos + Acceso al Mapa -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-1.5" id="filter-pills">
+                        <button type="button" data-filter="all" onclick="setStatusFilter('all')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#212B3B] text-white transition">
+                            Todos
+                        </button>
+                        <button type="button" data-filter="urgent" onclick="setStatusFilter('urgent')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 transition">
+                            🚨 Contactar YA
+                        </button>
+                        <button type="button" data-filter="soon" onclick="setStatusFilter('soon')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 transition">
+                            ⚠️ Próximos 30 días
+                        </button>
+                        <button type="button" data-filter="ok" onclick="setStatusFilter('ok')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">
+                            ✅ Al día
+                        </button>
+                        <button type="button" data-filter="other" onclick="setStatusFilter('other')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 transition">
+                            📋 Solo Visita / Sin rec.
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="openHeatmapModal()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold transition flex items-center gap-1.5">
+                        <i class="fas fa-map-marked-alt text-amber-700"></i>
+                        <span>Ver Mapa de Calor</span>
                     </button>
                 </div>
             </section>
@@ -259,6 +289,137 @@
             <section id="clients-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></section>
         </div>
     </main>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: NAVEGAR A DIRECCIÓN (WAZE / GOOGLE MAPS)              -->
+    <!-- ============================================================ -->
+    <div id="modal-nav" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeNavModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="bg-[#152136] text-white px-5 py-4 flex items-center justify-between">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-300 block">Elegir App de Navegación</span>
+                    <h3 id="nav-client-name" class="font-brand font-black text-base truncate">Cliente</h3>
+                </div>
+                <button type="button" onclick="closeNavModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold shrink-0">✕</button>
+            </div>
+
+            <div class="p-5 space-y-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-start gap-2.5">
+                    <i class="fas fa-map-marker-alt text-[#4981F3] mt-0.5"></i>
+                    <p id="nav-address-text" class="text-xs sm:text-sm font-bold text-slate-800 leading-snug"></p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-2.5">
+                    <a id="nav-btn-waze" href="#" target="_blank" rel="noopener noreferrer" onclick="closeNavModal()" class="w-full py-3.5 px-4 rounded-2xl bg-[#33CCFF] hover:bg-[#1ec2fa] text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-sm transition">
+                        <i class="fab fa-waze text-lg"></i>
+                        <span>Abrir en Waze</span>
+                    </a>
+                    <a id="nav-btn-gmaps" href="#" target="_blank" rel="noopener noreferrer" onclick="closeNavModal()" class="w-full py-3.5 px-4 rounded-2xl bg-[#4981F3] hover:bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-sm transition">
+                        <i class="fas fa-map-marked-alt text-base"></i>
+                        <span>Abrir en Google Maps</span>
+                    </a>
+                    <button type="button" onclick="copyNavAddress()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition">
+                        <i class="fas fa-copy"></i>
+                        <span>Copiar Dirección</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: CONFIRMAR ELIMINACIÓN DE CONTACTO                     -->
+    <!-- ============================================================ -->
+    <div id="modal-delete" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeDeleteModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-100 block">Eliminar de Google Sheets</span>
+                    <h3 class="font-brand font-black text-base">¿Eliminar este contacto?</h3>
+                </div>
+                <button type="button" onclick="closeDeleteModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+            </div>
+
+            <div class="p-5 space-y-3 text-xs sm:text-sm">
+                <p class="text-slate-700 leading-relaxed">
+                    Vas a eliminar a <strong id="del-client-name" class="text-slate-950"></strong> de tu planilla <strong>Clientes EasyCool</strong>.
+                </p>
+                <div id="del-rows-info" class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900 font-semibold"></div>
+                <p class="text-[11px] text-slate-500">
+                    Esta acción borra permanentemente el registro en Google Sheets (ideal para visitas de evaluación que no se concretaron).
+                </p>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeDeleteModal()" class="w-1/2 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                        Cancelar
+                    </button>
+                    <button type="button" id="btn-confirm-delete" onclick="confirmDeleteClient()" class="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs transition shadow-sm">
+                        Sí, Eliminar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: MAPA DE CALOR DE CLIENTES (SANTIAGO RM)               -->
+    <!-- ============================================================ -->
+    <div id="modal-heatmap" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeHeatmapModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+            <div class="bg-[#152136] text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300 block">Inteligencia Territorial EasyCool</span>
+                    <h3 class="font-brand font-black text-sm sm:text-base truncate">🔥 Mapa de Calor de Clientes</h3>
+                </div>
+                <button type="button" onclick="closeHeatmapModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold shrink-0">✕</button>
+            </div>
+
+            <!-- Controles del Mapa -->
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="btn-toggle-heat" onclick="toggleMapLayer('heat')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-white font-extrabold text-[11px] transition">
+                        🔥 Calor
+                    </button>
+                    <button type="button" id="btn-toggle-pins" onclick="toggleMapLayer('pins')" class="px-2.5 py-1.5 rounded-lg bg-[#212B3B] text-white font-extrabold text-[11px] transition">
+                        📍 Puntos
+                    </button>
+                    <span id="map-stats-pill" class="text-[11px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                        0 ubicados
+                    </span>
+                </div>
+
+                <button type="button" id="btn-geocode-exact" onclick="refineExactAddresses()" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#4981F3] border border-blue-200 font-extrabold text-[11px] transition flex items-center gap-1.5">
+                    <i class="fas fa-crosshairs"></i>
+                    <span id="geocode-btn-label">Precisar calles exactas</span>
+                </button>
+            </div>
+
+            <!-- Lienzo del Mapa + Ranking de Comunas -->
+            <div class="overflow-y-auto flex-grow">
+                <div id="clients-map-canvas"></div>
+
+                <!-- Leyenda + Top Comunas -->
+                <div class="p-4 bg-white border-t border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                        <div class="flex flex-wrap items-center gap-3 font-semibold">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Vencido</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Próximo</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Al día</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> Solo visita</span>
+                        </div>
+                        <span class="text-[10.5px] text-slate-400">Toca cualquier punto para ver cliente y navegar</span>
+                    </div>
+
+                    <div>
+                        <span class="block text-[10.5px] font-extrabold uppercase text-slate-500 mb-1.5">
+                            Top Comunas con Más Clientes (Ideal para Rutas y Campañas):
+                        </span>
+                        <div id="top-comunas-chips" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- ============================================================ -->
     <!-- MODAL: NUEVO REGISTRO (GUARDA EN GOOGLE SHEETS)              -->
@@ -375,11 +536,62 @@
         const STORAGE_URL_KEY = "easycool_crm_api_url";
         const STORAGE_PIN_KEY = "easycool_crm_api_pin";
         const STORAGE_MONTHS_KEY = "easycool_crm_cycle_months";
+        const STORAGE_GEO_CACHE = "easycool_geo_cache_v1";
 
         let rawRecords = [];
         let groupedClients = [];
         let currentFilter = "all";
         let cycleMonths = parseInt(localStorage.getItem(STORAGE_MONTHS_KEY) || "12", 10);
+
+        let pendingNavAddress = "";
+        let pendingDeleteClient = null;
+
+        // Estado del mapa Leaflet
+        let leafletMap = null;
+        let heatLayer = null;
+        let markersLayer = null;
+        let showHeatLayer = true;
+        let showPinsLayer = true;
+        let isGeocoding = false;
+
+        // Diccionario de coordenadas base de comunas RM (respuesta inmediata en 0 segundos)
+        const COMUNAS_RM = [
+            { name: "Providencia", keys: ["providencia"], lat: -33.4314, lng: -70.6093 },
+            { name: "Ñuñoa", keys: ["nunoa", "ñuñoa"], lat: -33.4569, lng: -70.6036 },
+            { name: "Las Condes", keys: ["las condes"], lat: -33.4117, lng: -70.5665 },
+            { name: "Vitacura", keys: ["vitacura"], lat: -33.3894, lng: -70.5778 },
+            { name: "Lo Barnechea", keys: ["barnechea"], lat: -33.3500, lng: -70.5167 },
+            { name: "La Reina", keys: ["la reina"], lat: -33.4439, lng: -70.5436 },
+            { name: "Peñalolén", keys: ["penalolen", "peñalolen", "peñalolén"], lat: -33.4862, lng: -70.5468 },
+            { name: "Macul", keys: ["macul"], lat: -33.4883, lng: -70.6014 },
+            { name: "La Florida", keys: ["la florida", "florida"], lat: -33.5228, lng: -70.5983 },
+            { name: "Puente Alto", keys: ["puente alto"], lat: -33.6117, lng: -70.5758 },
+            { name: "San Joaquín", keys: ["san joaquin", "san joaquín"], lat: -33.4956, lng: -70.6292 },
+            { name: "San Miguel", keys: ["san miguel"], lat: -33.4961, lng: -70.6514 },
+            { name: "La Cisterna", keys: ["cisterna"], lat: -33.5333, lng: -70.6667 },
+            { name: "La Granja", keys: ["la granja"], lat: -33.5333, lng: -70.6167 },
+            { name: "El Bosque", keys: ["el bosque"], lat: -33.5667, lng: -70.6750 },
+            { name: "San Bernardo", keys: ["san bernardo"], lat: -33.5922, lng: -70.6996 },
+            { name: "Buin", keys: ["buin"], lat: -33.7333, lng: -70.7333 },
+            { name: "Cerrillos", keys: ["cerrillos"], lat: -33.4981, lng: -70.7131 },
+            { name: "Maipú", keys: ["maipu", "maipú"], lat: -33.5106, lng: -70.7573 },
+            { name: "Estación Central", keys: ["estacion central", "estación central"], lat: -33.4622, lng: -70.6989 },
+            { name: "Pedro Aguirre Cerda", keys: ["pedro aguirre"], lat: -33.4889, lng: -70.6789 },
+            { name: "Lo Espejo", keys: ["lo espejo"], lat: -33.5222, lng: -70.6889 },
+            { name: "Santiago Centro", keys: ["santiago centro", "santiago"], lat: -33.4489, lng: -70.6693 },
+            { name: "Independencia", keys: ["independencia"], lat: -33.4167, lng: -70.6667 },
+            { name: "Recoleta", keys: ["recoleta"], lat: -33.4058, lng: -70.6425 },
+            { name: "Huechuraba", keys: ["huechuraba"], lat: -33.3667, lng: -70.6333 },
+            { name: "Conchalí", keys: ["conchali", "conchalí"], lat: -33.3833, lng: -70.6667 },
+            { name: "Quilicura", keys: ["quilicura"], lat: -33.3614, lng: -70.7289 },
+            { name: "Renca", keys: ["renca"], lat: -33.4044, lng: -70.7253 },
+            { name: "Quinta Normal", keys: ["quinta normal"], lat: -33.4417, lng: -70.7000 },
+            { name: "Lo Prado", keys: ["lo prado"], lat: -33.4444, lng: -70.7256 },
+            { name: "Pudahuel", keys: ["pudahuel"], lat: -33.4408, lng: -70.7497 },
+            { name: "Cerro Navia", keys: ["cerro navia"], lat: -33.4219, lng: -70.7350 },
+            { name: "Colina / Chicureo", keys: ["colina", "chicureo"], lat: -33.2022, lng: -70.6744 },
+            { name: "Lampa", keys: ["lampa"], lat: -33.2833, lng: -70.8833 }
+        ];
 
         // ============================================================
         // UTILIDADES GENERALES
@@ -400,6 +612,13 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#39;");
+        }
+
+        function normalizeText(str) {
+            return String(str || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
         }
 
         function parseISODate(isoStr) {
@@ -589,7 +808,6 @@
                 const client = map.get(groupKey);
                 client.visitas.push(rec);
 
-                // Mantener siempre el dato más completo/reciente
                 if (rec.nombre && rec.nombre.length >= (client.nombre || "").length) client.nombre = rec.nombre;
                 if (rec.direccion) client.direccion = rec.direccion;
                 if (rec.email) client.email = rec.email;
@@ -598,7 +816,6 @@
 
             const list = [];
             map.forEach((client) => {
-                // Ordenar visitas de la más reciente a la más antigua
                 client.visitas.sort((a, b) => (b.fechaServicio || "").localeCompare(a.fechaServicio || ""));
 
                 const latestVisit = client.visitas[0];
@@ -636,6 +853,7 @@
                 client.isOnlyTechVisit = isOnlyTechVisit;
                 client.status = status;
                 client.priorityRank = priorityRank;
+                client.filas = client.visitas.map((v) => Number(v.fila)).filter((n) => n >= 2);
 
                 list.push(client);
             });
@@ -735,6 +953,15 @@
 
                 const waMsg = buildReminderMessage(c);
                 const waUrl = c.telefonoWA ? `https://wa.me/${c.telefonoWA}?text=${encodeURIComponent(waMsg)}` : "#";
+
+                const addressHtml = c.direccion
+                    ? `<button type="button" onclick="openNavModal(${idx})" class="mt-1 text-left text-[11.5px] text-slate-600 hover:text-[#4981F3] flex items-start gap-1.5 group transition" title="Abrir en Waze o Google Maps">
+                           <i class="fas fa-map-marker-alt text-[#4981F3] mt-0.5 shrink-0"></i>
+                           <span class="underline decoration-blue-300 underline-offset-2 group-hover:decoration-[#4981F3] font-medium leading-snug">${escapeHtml(c.direccion)}</span>
+                           <i class="fas fa-location-arrow text-[9px] text-[#4981F3] mt-1 shrink-0 opacity-80"></i>
+                       </button>`
+                    : `<p class="text-[11px] text-slate-400 mt-1 flex items-center gap-1"><i class="fas fa-map-marker-alt"></i> Sin dirección registrada</p>`;
+
                 const historyHtml = c.visitas.length > 1
                     ? `<details class="mt-2.5 bg-slate-50 rounded-xl border border-slate-200/80 px-3 py-2 text-[11px]">
                            <summary class="cursor-pointer font-bold text-slate-600">Ver historial (${c.visitas.length} visitas registradas)</summary>
@@ -752,10 +979,7 @@
                                     <h3 class="font-brand font-black text-sm sm:text-base text-[#212B3B] leading-tight truncate">
                                         ${escapeHtml(c.nombre)}
                                     </h3>
-                                    <p class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
-                                        <i class="fas fa-map-marker-alt text-[#4981F3]"></i>
-                                        <span>${escapeHtml(c.direccion || "Sin dirección registrada")}</span>
-                                    </p>
+                                    ${addressHtml}
                                 </div>
                                 <div class="flex-shrink-0">${badgeHtml}</div>
                             </div>
@@ -789,11 +1013,14 @@
                                    </a>`
                                 : `<span class="flex-1 py-2 px-3 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs text-center">Sin teléfono</span>`
                             }
-                            <button type="button" onclick="copyClientMessage(${idx})" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" title="Copiar texto de recordatorio">
+                            <button type="button" onclick="copyClientMessage(${idx})" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" title="Copiar texto de recordatorio">
                                 <i class="fas fa-copy"></i>
                             </button>
-                            <button type="button" onclick="prefillRepeatVisit(${idx})" class="py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#4981F3] font-bold text-xs transition" title="Registrar nueva visita a este cliente">
+                            <button type="button" onclick="prefillRepeatVisit(${idx})" class="py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#4981F3] font-bold text-xs transition" title="Registrar nueva visita a este cliente">
                                 <i class="fas fa-calendar-plus"></i>
+                            </button>
+                            <button type="button" onclick="openDeleteModal(${idx})" class="py-2 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition" title="Eliminar contacto de Google Sheets">
+                                <i class="fas fa-trash-alt"></i>
                             </button>
                         </div>
                     </article>
@@ -807,6 +1034,348 @@
             const client = window._renderedClients && window._renderedClients[index];
             if (!client) return;
             copyTextSafe(buildReminderMessage(client), `Mensaje para ${client.nombre} copiado`);
+        }
+
+        // ============================================================
+        // NAVEGACIÓN WAZE / GOOGLE MAPS
+        // ============================================================
+        function openNavModalByData(nombre, direccion) {
+            if (!direccion) return;
+            pendingNavAddress = direccion;
+
+            const queryBase = /chile/i.test(direccion) ? direccion : `${direccion}, Santiago, Chile`;
+            const encoded = encodeURIComponent(queryBase);
+
+            document.getElementById("nav-client-name").textContent = nombre || "Dirección Cliente";
+            document.getElementById("nav-address-text").textContent = direccion;
+            document.getElementById("nav-btn-waze").href = `https://waze.com/ul?q=${encoded}&navigate=yes`;
+            document.getElementById("nav-btn-gmaps").href = `https://www.google.com/maps/search/?api=1&query=${encoded}`;
+
+            document.getElementById("modal-nav").classList.remove("hidden");
+        }
+
+        function openNavModal(index) {
+            const c = window._renderedClients && window._renderedClients[index];
+            if (!c || !c.direccion) return;
+            openNavModalByData(c.nombre, c.direccion);
+        }
+
+        function closeNavModal() {
+            document.getElementById("modal-nav").classList.add("hidden");
+        }
+
+        function copyNavAddress() {
+            if (!pendingNavAddress) return;
+            copyTextSafe(pendingNavAddress, "Dirección copiada");
+            closeNavModal();
+        }
+
+        // ============================================================
+        // ELIMINAR CONTACTO / TARJETA EN GOOGLE SHEETS
+        // ============================================================
+        function openDeleteModal(index) {
+            const c = window._renderedClients && window._renderedClients[index];
+            if (!c) return;
+            pendingDeleteClient = c;
+
+            document.getElementById("del-client-name").textContent = c.nombre || "este contacto";
+            const cant = c.filas ? c.filas.length : 0;
+            document.getElementById("del-rows-info").textContent = cant > 1
+                ? `Se eliminarán ${cant} registros (filas ${c.filas.join(", ")}) asociados a este contacto.`
+                : `Se eliminará 1 registro (fila ${c.filas[0] || "—"}) de tu planilla.`;
+
+            document.getElementById("modal-delete").classList.remove("hidden");
+        }
+
+        function closeDeleteModal() {
+            document.getElementById("modal-delete").classList.add("hidden");
+            pendingDeleteClient = null;
+        }
+
+        async function confirmDeleteClient() {
+            if (!pendingDeleteClient) return;
+            const cfg = getConfig();
+            const btn = document.getElementById("btn-confirm-delete");
+            btn.disabled = true;
+            btn.textContent = "Eliminando...";
+
+            try {
+                const res = await fetch(cfg.url, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        pin: cfg.pin,
+                        action: "delete_cliente",
+                        filas: pendingDeleteClient.filas
+                    })
+                });
+                const data = await res.json();
+                if (!data || !data.ok) {
+                    throw new Error((data && data.error) || "Actualiza tu Apps Script a la v2.1 para eliminar");
+                }
+                const deletedName = pendingDeleteClient.nombre;
+                closeDeleteModal();
+                showToast(`🗑️ ${deletedName} eliminado de Google Sheets`);
+                await loadClientsFromCloud(false);
+            } catch (err) {
+                showToast("Error: " + String(err.message || err));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sí, Eliminar";
+            }
+        }
+
+        // ============================================================
+        // MAPA DE CALOR DE CLIENTES (LEAFLET + HEATMAP + CACHÉ)
+        // ============================================================
+        function loadGeoCache() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_GEO_CACHE) || "{}");
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveGeoCache(cache) {
+            try {
+                localStorage.setItem(STORAGE_GEO_CACHE, JSON.stringify(cache));
+            } catch (e) {}
+        }
+
+        function detectComuna(direccion) {
+            const norm = normalizeText(direccion);
+            if (!norm) return null;
+            for (const c of COMUNAS_RM) {
+                for (const k of c.keys) {
+                    if (norm.includes(normalizeText(k))) return c;
+                }
+            }
+            return null;
+        }
+
+        // Dispersión determinística suave para puntos con solo comuna (evita que se superpongan exactos)
+        function deterministicOffset(seedStr, radiusDeg = 0.006) {
+            let hash = 0;
+            for (let i = 0; i < seedStr.length; i++) {
+                hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
+                hash |= 0;
+            }
+            const angle = (Math.abs(hash) % 360) * (Math.PI / 180);
+            const dist = ((Math.abs(hash >> 4) % 100) / 100) * radiusDeg;
+            return {
+                dLat: Math.cos(angle) * dist,
+                dLng: Math.sin(angle) * dist
+            };
+        }
+
+        function getClientCoords(client, geoCache) {
+            const addr = (client.direccion || "").trim();
+            if (!addr) return null;
+
+            const cached = geoCache[addr.toLowerCase()];
+            if (cached && typeof cached.lat === "number" && typeof cached.lng === "number") {
+                return { lat: cached.lat, lng: cached.lng, exact: true, comuna: cached.comuna || (detectComuna(addr)?.name || "Santiago") };
+            }
+
+            const comuna = detectComuna(addr);
+            if (comuna) {
+                const off = deterministicOffset(client.id + addr, 0.0055);
+                return { lat: comuna.lat + off.dLat, lng: comuna.lng + off.dLng, exact: false, comuna: comuna.name };
+            }
+
+            // Respaldo genérico Santiago si escribió solo calle sin comuna
+            const off = deterministicOffset(client.id + addr, 0.012);
+            return { lat: -33.4489 + off.dLat, lng: -70.6693 + off.dLng, exact: false, comuna: "Otra / Sin comuna" };
+        }
+
+        function openHeatmapModal() {
+            document.getElementById("modal-heatmap").classList.remove("hidden");
+
+            setTimeout(() => {
+                if (!leafletMap) {
+                    leafletMap = L.map("clients-map-canvas", { zoomControl: true }).setView([-33.4569, -70.62], 11);
+                    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                        maxZoom: 18,
+                        attribution: "&copy; OpenStreetMap"
+                    }).addTo(leafletMap);
+                    markersLayer = L.layerGroup().addTo(leafletMap);
+                }
+                leafletMap.invalidateSize();
+                renderHeatmapData();
+            }, 140);
+        }
+
+        function closeHeatmapModal() {
+            document.getElementById("modal-heatmap").classList.add("hidden");
+        }
+
+        function toggleMapLayer(layerName) {
+            if (layerName === "heat") {
+                showHeatLayer = !showHeatLayer;
+                const btn = document.getElementById("btn-toggle-heat");
+                btn.className = showHeatLayer
+                    ? "px-2.5 py-1.5 rounded-lg bg-amber-500 text-white font-extrabold text-[11px] transition"
+                    : "px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-600 font-bold text-[11px] transition";
+            } else {
+                showPinsLayer = !showPinsLayer;
+                const btn = document.getElementById("btn-toggle-pins");
+                btn.className = showPinsLayer
+                    ? "px-2.5 py-1.5 rounded-lg bg-[#212B3B] text-white font-extrabold text-[11px] transition"
+                    : "px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-600 font-bold text-[11px] transition";
+            }
+            renderHeatmapData();
+        }
+
+        function renderHeatmapData() {
+            if (!leafletMap) return;
+            const geoCache = loadGeoCache();
+
+            if (heatLayer) {
+                leafletMap.removeLayer(heatLayer);
+                heatLayer = null;
+            }
+            markersLayer.clearLayers();
+
+            const heatPoints = [];
+            const boundsPoints = [];
+            const comunaCounts = {};
+            let exactCount = 0;
+
+            const statusColors = {
+                urgent: "#e11d48",
+                soon: "#d97706",
+                ok: "#059669",
+                other: "#64748b"
+            };
+
+            groupedClients.forEach((c) => {
+                const pos = getClientCoords(c, geoCache);
+                if (!pos) return;
+                if (pos.exact) exactCount++;
+
+                comunaCounts[pos.comuna] = (comunaCounts[pos.comuna] || 0) + 1;
+                heatPoints.push([pos.lat, pos.lng, 0.9]);
+                boundsPoints.push([pos.lat, pos.lng]);
+
+                if (showPinsLayer) {
+                    const color = statusColors[c.status] || "#4981F3";
+                    const marker = L.circleMarker([pos.lat, pos.lng], {
+                        radius: pos.exact ? 7 : 6,
+                        fillColor: color,
+                        color: "#ffffff",
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.92
+                    });
+
+                    const safeName = escapeHtml(c.nombre);
+                    const safeDir = escapeHtml(c.direccion);
+                    const navJsName = JSON.stringify(c.nombre || "");
+                    const navJsDir = JSON.stringify(c.direccion || "");
+
+                    marker.bindPopup(`
+                        <div style="font-family: Inter, sans-serif; min-width: 170px;">
+                            <strong style="font-size: 13px; color: #152136; display:block;">${safeName}</strong>
+                            <span style="font-size: 11px; color: #475569; display:block; margin-top:2px;">${safeDir}</span>
+                            <span style="font-size: 10px; color: #64748b; display:block; margin-top:3px;">
+                                ${pos.exact ? "🎯 Calle exacta" : "📍 Aprox. comuna"} • ${escapeHtml(c.lastService)}
+                            </span>
+                            <div style="margin-top:8px; display:flex; gap:6px;">
+                                <button type="button" onclick='openNavModalByData(${navJsName}, ${navJsDir})' style="flex:1; background:#4981F3; color:#fff; border:none; border-radius:8px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer;">
+                                    Navegar
+                                </button>
+                            </div>
+                        </div>
+                    `);
+                    marker.addTo(markersLayer);
+                }
+            });
+
+            if (showHeatLayer && heatPoints.length && typeof L.heatLayer === "function") {
+                heatLayer = L.heatLayer(heatPoints, {
+                    radius: 28,
+                    blur: 20,
+                    maxZoom: 15,
+                    gradient: { 0.25: "#3b82f6", 0.55: "#f59e0b", 0.85: "#ef4444" }
+                }).addTo(leafletMap);
+            }
+
+            if (boundsPoints.length) {
+                leafletMap.fitBounds(boundsPoints, { padding: [28, 28], maxZoom: 13 });
+            }
+
+            document.getElementById("map-stats-pill").textContent = `${heatPoints.length} ubicados (${exactCount} exactos)`;
+
+            // Render ranking de comunas
+            const sortedComunas = Object.entries(comunaCounts).sort((a, b) => b[1] - a[1]);
+            const chipsEl = document.getElementById("top-comunas-chips");
+            chipsEl.innerHTML = sortedComunas.map(([comuna, count], i) => `
+                <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold border ${i < 3 ? "bg-amber-50 border-amber-300 text-amber-950" : "bg-slate-50 border-slate-200 text-slate-700"}">
+                    ${i === 0 ? "🔥 " : ""}${escapeHtml(comuna)}: <strong>${count}</strong>
+                </span>
+            `).join("");
+        }
+
+        async function refineExactAddresses() {
+            if (isGeocoding) return;
+            const geoCache = loadGeoCache();
+            const pending = groupedClients.filter((c) => {
+                const addr = (c.direccion || "").trim();
+                return addr && !geoCache[addr.toLowerCase()];
+            });
+
+            if (!pending.length) {
+                showToast("¡Todas tus direcciones ya están precisadas!");
+                return;
+            }
+
+            isGeocoding = true;
+            const btn = document.getElementById("btn-geocode-exact");
+            const label = document.getElementById("geocode-btn-label");
+            btn.disabled = true;
+
+            let found = 0;
+            for (let i = 0; i < pending.length; i++) {
+                const c = pending[i];
+                const addr = c.direccion.trim();
+                label.textContent = `Precisando ${i + 1}/${pending.length}...`;
+
+                try {
+                    // Limpia "dpto 414" / "depto 1103" para que OpenStreetMap encuentre la calle exacta
+                    const cleanAddr = addr
+                        .replace(/\b(dpto|depto|departamento|oficina|of|casa|torre)\b\.?\s*[a-z0-9\-]*/gi, "")
+                        .replace(/\s+/g, " ")
+                        .trim();
+
+                    const query = encodeURIComponent(`${cleanAddr}, Santiago, Chile`);
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&q=${query}`;
+                    const res = await fetch(url);
+                    const arr = await res.json();
+
+                    if (Array.isArray(arr) && arr.length > 0) {
+                        geoCache[addr.toLowerCase()] = {
+                            lat: parseFloat(arr[0].lat),
+                            lng: parseFloat(arr[0].lon),
+                            comuna: detectComuna(addr)?.name || "Santiago"
+                        };
+                        found++;
+                        saveGeoCache(geoCache);
+                        renderHeatmapData();
+                    }
+                } catch (e) {
+                    // Continúa con la siguiente dirección
+                }
+
+                // Pausa de cortesía de 1.1s requerida por OpenStreetMap Nominatim
+                if (i < pending.length - 1) {
+                    await new Promise((r) => setTimeout(r, 1100));
+                }
+            }
+
+            isGeocoding = false;
+            btn.disabled = false;
+            label.textContent = "Precisar calles exactas";
+            showToast(`🎯 Listo: ${found} direcciones exactas guardadas en memoria`);
         }
 
         // ============================================================
@@ -860,7 +1429,6 @@
             };
 
             try {
-                // text/plain evita preflight CORS con Google Apps Script
                 const res = await fetch(cfg.url, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -905,6 +1473,9 @@
             if (e.key === "Escape") {
                 closeNewClientModal();
                 closeConfigModal();
+                closeNavModal();
+                closeDeleteModal();
+                closeHeatmapModal();
             }
         });
 
