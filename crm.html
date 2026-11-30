@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>EasyCool CRM | Gestión de Clientes y Recordatorios</title>
+    <meta name="theme-color" content="#152136">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fuentes Inter y Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Iconos FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-brand {
+            font-family: 'Montserrat', 'Inter', sans-serif;
+        }
+        /* Logo oficial EasyCool (círculo #4981F3 + 3 barras alineadas a la derecha) */
+        .ec-logo-circle {
+            width: 42px;
+            height: 42px;
+            background-color: #4981F3;
+            border-radius: 9999px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            padding-right: 7px;
+            gap: 2.5px;
+            flex-shrink: 0;
+        }
+        .ec-bar-1 { width: 25px; height: 5px; background-color: #F1F6FF; border-radius: 9999px; }
+        .ec-bar-2 { width: 20px; height: 5px; background-color: #E4EEFF; border-radius: 9999px; }
+        .ec-bar-3 { width: 15px; height: 5px; background-color: #D2E3FF; border-radius: 9999px; }
+
+        /* Toast flotante */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 100;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ============================================================ -->
+    <!-- HEADER CORPORATIVO EASYCOOL ERP                              -->
+    <!-- ============================================================ -->
+    <header class="sticky top-0 z-40 bg-[#152136] text-white border-b border-slate-800 shadow-md">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+            <!-- Identidad -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="ec-logo-circle shadow-sm" aria-hidden="true">
+                    <div class="ec-bar-1"></div>
+                    <div class="ec-bar-2"></div>
+                    <div class="ec-bar-3"></div>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-brand font-black text-sm sm:text-base tracking-tight leading-none truncate">
+                            EASYCOOL CRM
+                        </h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                            Módulo 1
+                        </span>
+                    </div>
+                    <p id="header-subtitle" class="text-[11px] text-slate-300 truncate mt-0.5">
+                        Conectado a Google Sheets
+                    </p>
+                </div>
+            </div>
+
+            <!-- Acciones Rápidas -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                <button type="button" onclick="openNewClientModal()" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fas fa-plus"></i>
+                    <span class="hidden sm:inline">Nuevo Registro</span>
+                    <span class="sm:hidden">Nuevo</span>
+                </button>
+                <button type="button" onclick="loadClientsFromCloud(true)" id="btn-sync" class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition flex items-center gap-1.5" title="Actualizar desde Google Sheets">
+                    <i id="sync-icon" class="fas fa-sync-alt"></i>
+                    <span class="hidden md:inline">Actualizar</span>
+                </button>
+                <button type="button" onclick="openConfigModal()" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs transition" title="Configurar conexión URL y PIN">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- CONTENIDO PRINCIPAL                                          -->
+    <!-- ============================================================ -->
+    <main class="max-w-6xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 flex-grow space-y-4">
+
+        <!-- Tarjeta de Bienvenida / Conexión Inicial (se oculta cuando ya está conectado) -->
+        <section id="setup-banner" class="hidden bg-white rounded-3xl border-2 border-[#4981F3] p-5 sm:p-8 shadow-md max-w-2xl mx-auto my-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#4981F3] flex items-center justify-center text-xl">
+                    <i class="fas fa-plug"></i>
+                </div>
+                <div>
+                    <h2 class="font-brand font-black text-lg text-[#212B3B]">Conecta tu Google Sheets en 10 segundos</h2>
+                    <p class="text-xs text-slate-500">Se guarda solo en tu navegador (nunca se sube tu clave a GitHub).</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label for="setup-url" class="block text-xs font-bold text-slate-700 mb-1">
+                        URL de la Aplicación Web (termina en <code class="text-blue-600">/exec</code>)
+                    </label>
+                    <input id="setup-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-mono focus:border-[#4981F3] focus:bg-white outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="setup-pin" class="block text-xs font-bold text-slate-700 mb-1">
+                            Tu PIN Secreto
+                        </label>
+                        <input id="setup-pin" type="password" value="1811" placeholder="1811" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold focus:border-[#4981F3] focus:bg-white outline-none">
+                    </div>
+                    <div>
+                        <label for="setup-months" class="block text-xs font-bold text-slate-700 mb-1">
+                            Ciclo de Recordatorio
+                        </label>
+                        <select id="setup-months" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold focus:border-[#4981F3] focus:bg-white outline-none">
+                            <option value="12">Cada 12 meses (Garantía anual)</option>
+                            <option value="6">Cada 6 meses (Estacional)</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" onclick="saveInitialSetup()" class="w-full py-3 px-4 rounded-xl bg-[#4981F3] hover:bg-blue-600 text-white font-extrabold text-sm shadow-md transition">
+                    Conectar y Cargar mis Clientes
+                </button>
+            </div>
+        </section>
+
+        <!-- Panel Operativo (visible una vez conectado) -->
+        <div id="crm-workspace" class="hidden space-y-4">
+
+            <!-- KPIs de Resumen -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                <button type="button" onclick="setStatusFilter('urgent')" class="text-left bg-rose-50 hover:bg-rose-100/80 border border-rose-200 rounded-2xl p-3.5 transition shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase text-rose-700">🚨 Contactar YA</span>
+                        <i class="fas fa-bell text-rose-500 text-sm"></i>
+                    </div>
+                    <strong id="kpi-urgent" class="block font-brand text-2xl sm:text-3xl font-black text-rose-900 mt-1">0</strong>
+                    <span class="text-[10.5px] text-rose-700 font-medium">Mantención vencida</span>
+                </button>
+
+                <button type="button" onclick="setStatusFilter('soon')" class="text-left bg-amber-50 hover:bg-amber-100/80 border border-amber-200 rounded-2xl p-3.5 transition shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase text-amber-800">⚠️ Próximos 30 días</span>
+                        <i class="fas fa-clock text-amber-500 text-sm"></i>
+                    </div>
+                    <strong id="kpi-soon" class="block font-brand text-2xl sm:text-3xl font-black text-amber-950 mt-1">0</strong>
+                    <span class="text-[10.5px] text-amber-800 font-medium">Por vencer pronto</span>
+                </button>
+
+                <button type="button" onclick="setStatusFilter('ok')" class="text-left bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 rounded-2xl p-3.5 transition shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase text-emerald-700">✅ Al Día</span>
+                        <i class="fas fa-check-circle text-emerald-500 text-sm"></i>
+                    </div>
+                    <strong id="kpi-ok" class="block font-brand text-2xl sm:text-3xl font-black text-emerald-950 mt-1">0</strong>
+                    <span class="text-[10.5px] text-emerald-700 font-medium">Vigentes</span>
+                </button>
+
+                <button type="button" onclick="setStatusFilter('all')" class="text-left bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-3.5 transition shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase text-slate-500">👥 Cartera Total</span>
+                        <i class="fas fa-users text-[#4981F3] text-sm"></i>
+                    </div>
+                    <strong id="kpi-total" class="block font-brand text-2xl sm:text-3xl font-black text-[#212B3B] mt-1">0</strong>
+                    <span id="kpi-visits-sub" class="text-[10.5px] text-slate-500 font-medium">0 registros totales</span>
+                </button>
+            </section>
+
+            <!-- Barra de Búsqueda, Filtros y Ciclo -->
+            <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-grow">
+                        <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="search-input" type="text" oninput="renderClientsList()" placeholder="Buscar por nombre, comuna, dirección, teléfono o correo..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#4981F3] text-xs sm:text-sm outline-none transition">
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <select id="cycle-select" onchange="changeCycleMonths(this.value)" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 outline-none focus:border-[#4981F3]">
+                            <option value="12">Ciclo: 12 meses</option>
+                            <option value="6">Ciclo: 6 meses</option>
+                        </select>
+                        <select id="sort-select" onchange="renderClientsList()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 outline-none focus:border-[#4981F3]">
+                            <option value="priority">Orden: Urgencia</option>
+                            <option value="recent">Orden: Más reciente</option>
+                            <option value="name">Orden: A → Z</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Filtros rápidos -->
+                <div class="flex flex-wrap gap-1.5" id="filter-pills">
+                    <button type="button" data-filter="all" onclick="setStatusFilter('all')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#212B3B] text-white transition">
+                        Todos
+                    </button>
+                    <button type="button" data-filter="urgent" onclick="setStatusFilter('urgent')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 transition">
+                        🚨 Contactar YA
+                    </button>
+                    <button type="button" data-filter="soon" onclick="setStatusFilter('soon')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 transition">
+                        ⚠️ Próximos 30 días
+                    </button>
+                    <button type="button" data-filter="ok" onclick="setStatusFilter('ok')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">
+                        ✅ Al día
+                    </button>
+                    <button type="button" data-filter="other" onclick="setStatusFilter('other')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 transition">
+                        📋 Solo Visita / Sin rec.
+                    </button>
+                </div>
+            </section>
+
+            <!-- Estado de Carga / Error -->
+            <div id="loading-state" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                <i class="fas fa-circle-notch fa-spin text-2xl text-[#4981F3] mb-2"></i>
+                <p class="text-sm font-bold text-slate-700">Sincronizando clientes desde Google Sheets...</p>
+            </div>
+
+            <div id="error-state" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                    <strong class="block text-sm font-extrabold text-rose-900">No se pudo conectar con Google Sheets</strong>
+                    <span id="error-detail" class="block mt-0.5">Verifica tu URL /exec y tu PIN secreto.</span>
+                </div>
+                <button type="button" onclick="openConfigModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0">
+                    Revisar Conexión
+                </button>
+            </div>
+
+            <!-- Lista de Clientes -->
+            <section id="clients-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></section>
+        </div>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: NUEVO REGISTRO (GUARDA EN GOOGLE SHEETS)              -->
+    <!-- ============================================================ -->
+    <div id="modal-new-client" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeNewClientModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-[#152136] text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-300 block">Guardar en Clientes EasyCool</span>
+                    <h3 class="font-brand font-black text-base">Nuevo Cliente o Servicio</h3>
+                </div>
+                <button type="button" onclick="closeNewClientModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+            </div>
+
+            <form id="form-new-client" onsubmit="submitNewClient(event)" class="p-5 space-y-3 text-xs sm:text-sm">
+                <div>
+                    <label for="new-nombre" class="block text-xs font-bold text-slate-700 mb-1">Nombre completo *</label>
+                    <input id="new-nombre" type="text" required placeholder="Ej. Camila Soto" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 focus:bg-white focus:border-[#4981F3] outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="new-telefono" class="block text-xs font-bold text-slate-700 mb-1">Teléfono WhatsApp *</label>
+                        <input id="new-telefono" type="tel" required placeholder="+56912345678" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 focus:bg-white focus:border-[#4981F3] outline-none">
+                    </div>
+                    <div>
+                        <label for="new-fecha" class="block text-xs font-bold text-slate-700 mb-1">Fecha del Servicio *</label>
+                        <input id="new-fecha" type="date" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 focus:bg-white focus:border-[#4981F3] outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="new-direccion" class="block text-xs font-bold text-slate-700 mb-1">Dirección y Comuna</label>
+                    <input id="new-direccion" type="text" placeholder="Ej. Providencia, Av. Nueva Providencia 2211" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 focus:bg-white focus:border-[#4981F3] outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="new-servicio" class="block text-xs font-bold text-slate-700 mb-1">Tipo de Servicio</label>
+                        <select id="new-servicio" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-semibold focus:bg-white focus:border-[#4981F3] outline-none">
+                            <option value="Instalación">Instalación</option>
+                            <option value="Mantenimiento">Mantenimiento</option>
+                            <option value="Visita Técnica">Visita Técnica</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="new-recordatorio" class="block text-xs font-bold text-slate-700 mb-1">Recordatorio</label>
+                        <select id="new-recordatorio" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-semibold focus:bg-white focus:border-[#4981F3] outline-none">
+                            <option value="Sí, acepto recibir recordatorios.">Sí, acepta recordatorios</option>
+                            <option value="No, gracias.">No, gracias</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="new-email" class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico (opcional)</label>
+                    <input id="new-email" type="email" placeholder="cliente@correo.cl" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 focus:bg-white focus:border-[#4981F3] outline-none">
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeNewClientModal()" class="w-1/3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btn-submit-new" class="w-2/3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition">
+                        Guardar en Google Sheets
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL: CONFIGURACIÓN DE CONEXIÓN                             -->
+    <!-- ============================================================ -->
+    <div id="modal-config" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeConfigModal()">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="bg-[#152136] text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-brand font-black text-base">Configuración de Conexión</h3>
+                <button type="button" onclick="closeConfigModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs sm:text-sm">
+                <div>
+                    <label for="cfg-url" class="block text-xs font-bold text-slate-700 mb-1">URL Apps Script (termina en /exec)</label>
+                    <input id="cfg-url" type="url" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-xs focus:bg-white focus:border-[#4981F3] outline-none">
+                </div>
+                <div>
+                    <label for="cfg-pin" class="block text-xs font-bold text-slate-700 mb-1">PIN Secreto</label>
+                    <input id="cfg-pin" type="password" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-bold focus:bg-white focus:border-[#4981F3] outline-none">
+                </div>
+                <div class="pt-2 flex items-center justify-between gap-2">
+                    <button type="button" onclick="clearConnection()" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">
+                        Desconectar
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+                            Cerrar
+                        </button>
+                        <button type="button" onclick="saveModalConfig()" class="px-5 py-2.5 rounded-xl bg-[#4981F3] hover:bg-blue-600 text-white font-extrabold text-xs">
+                            Guardar y Conectar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Notificaciones -->
+    <div id="toast" class="bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-full shadow-xl border border-slate-700">
+        Listo
+    </div>
+
+    <script>
+        const STORAGE_URL_KEY = "easycool_crm_api_url";
+        const STORAGE_PIN_KEY = "easycool_crm_api_pin";
+        const STORAGE_MONTHS_KEY = "easycool_crm_cycle_months";
+
+        let rawRecords = [];
+        let groupedClients = [];
+        let currentFilter = "all";
+        let cycleMonths = parseInt(localStorage.getItem(STORAGE_MONTHS_KEY) || "12", 10);
+
+        // ============================================================
+        // UTILIDADES GENERALES
+        // ============================================================
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add("show");
+            clearTimeout(window._ecToast);
+            window._ecToast = setTimeout(() => el.classList.remove("show"), 2800);
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function parseISODate(isoStr) {
+            if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return null;
+            const [y, m, d] = isoStr.split("-").map(Number);
+            return new Date(y, m - 1, d, 12, 0, 0);
+        }
+
+        function addMonths(dateObj, months) {
+            if (!dateObj) return null;
+            const d = new Date(dateObj.getTime());
+            d.setMonth(d.getMonth() + months);
+            return d;
+        }
+
+        function formatDateCL(dateObj) {
+            if (!dateObj) return "Sin fecha";
+            const d = String(dateObj.getDate()).padStart(2, "0");
+            const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+            const y = dateObj.getFullYear();
+            return `${d}/${m}/${y}`;
+        }
+
+        function diffDaysFromToday(targetDate) {
+            if (!targetDate) return null;
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+            return Math.round((targetDate - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function copyTextSafe(text, okMsg) {
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+                showToast(okMsg || "Copiado al portapapeles");
+            } catch (e) {
+                showToast("No se pudo copiar automáticamente");
+            }
+        }
+
+        // ============================================================
+        // CONFIGURACIÓN Y CONEXIÓN
+        // ============================================================
+        function getConfig() {
+            return {
+                url: (localStorage.getItem(STORAGE_URL_KEY) || "").trim(),
+                pin: (localStorage.getItem(STORAGE_PIN_KEY) || "").trim()
+            };
+        }
+
+        function saveInitialSetup() {
+            const url = document.getElementById("setup-url").value.trim();
+            const pin = document.getElementById("setup-pin").value.trim();
+            const months = parseInt(document.getElementById("setup-months").value, 10) || 12;
+
+            if (!url.startsWith("https://script.google.com/")) {
+                showToast("Pega la URL completa de Google Apps Script (/exec)");
+                return;
+            }
+            if (!pin) {
+                showToast("Ingresa tu PIN secreto");
+                return;
+            }
+
+            localStorage.setItem(STORAGE_URL_KEY, url);
+            localStorage.setItem(STORAGE_PIN_KEY, pin);
+            localStorage.setItem(STORAGE_MONTHS_KEY, String(months));
+            cycleMonths = months;
+            document.getElementById("cycle-select").value = String(months);
+
+            initApp();
+        }
+
+        function openConfigModal() {
+            const cfg = getConfig();
+            document.getElementById("cfg-url").value = cfg.url;
+            document.getElementById("cfg-pin").value = cfg.pin;
+            document.getElementById("modal-config").classList.remove("hidden");
+        }
+
+        function closeConfigModal() {
+            document.getElementById("modal-config").classList.add("hidden");
+        }
+
+        function saveModalConfig() {
+            const url = document.getElementById("cfg-url").value.trim();
+            const pin = document.getElementById("cfg-pin").value.trim();
+            if (!url.startsWith("https://script.google.com/") || !pin) {
+                showToast("Verifica la URL /exec y el PIN");
+                return;
+            }
+            localStorage.setItem(STORAGE_URL_KEY, url);
+            localStorage.setItem(STORAGE_PIN_KEY, pin);
+            closeConfigModal();
+            initApp();
+        }
+
+        function clearConnection() {
+            localStorage.removeItem(STORAGE_URL_KEY);
+            localStorage.removeItem(STORAGE_PIN_KEY);
+            closeConfigModal();
+            rawRecords = [];
+            groupedClients = [];
+            initApp();
+            showToast("Conexión desconectada de este navegador");
+        }
+
+        function changeCycleMonths(val) {
+            cycleMonths = parseInt(val, 10) || 12;
+            localStorage.setItem(STORAGE_MONTHS_KEY, String(cycleMonths));
+            processClients();
+            renderClientsList();
+            showToast(`Ciclo actualizado a ${cycleMonths} meses`);
+        }
+
+        // ============================================================
+        // CARGA DE DATOS EN VIVO DESDE GOOGLE APPS SCRIPT
+        // ============================================================
+        async function loadClientsFromCloud(showSuccessToast = false) {
+            const cfg = getConfig();
+            if (!cfg.url || !cfg.pin) return;
+
+            const loadingEl = document.getElementById("loading-state");
+            const errorEl = document.getElementById("error-state");
+            const syncIcon = document.getElementById("sync-icon");
+
+            loadingEl.classList.remove("hidden");
+            errorEl.classList.add("hidden");
+            if (syncIcon) syncIcon.classList.add("fa-spin");
+
+            try {
+                const sep = cfg.url.includes("?") ? "&" : "?";
+                const endpoint = `${cfg.url}${sep}pin=${encodeURIComponent(cfg.pin)}&_t=${Date.now()}`;
+                const res = await fetch(endpoint, { method: "GET" });
+                const data = await res.json();
+
+                if (!data || !data.ok) {
+                    throw new Error((data && data.error) || "Respuesta inválida del servidor");
+                }
+
+                rawRecords = Array.isArray(data.registros) ? data.registros : [];
+                processClients();
+                renderClientsList();
+
+                const nowStr = new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+                document.getElementById("header-subtitle").textContent = `${groupedClients.length} clientes • Sincronizado ${nowStr}`;
+                if (showSuccessToast) showToast(`Actualizado: ${rawRecords.length} registros cargados`);
+            } catch (err) {
+                errorEl.classList.remove("hidden");
+                document.getElementById("error-detail").textContent = String(err.message || err);
+            } finally {
+                loadingEl.classList.add("hidden");
+                if (syncIcon) syncIcon.classList.remove("fa-spin");
+            }
+        }
+
+        // ============================================================
+        // AGRUPACIÓN INTELIGENTE Y CÁLCULO DE SEMÁFORO
+        // ============================================================
+        function processClients() {
+            const map = new Map();
+
+            rawRecords.forEach((rec) => {
+                const telKey = (rec.telefonoWA || "").trim();
+                const nameKey = (rec.nombre || "").toLowerCase().trim();
+                const groupKey = telKey ? `tel:${telKey}` : `name:${nameKey}`;
+
+                if (!map.has(groupKey)) {
+                    map.set(groupKey, {
+                        id: groupKey,
+                        nombre: rec.nombre,
+                        telefonoRaw: rec.telefonoRaw,
+                        telefonoWA: rec.telefonoWA,
+                        direccion: rec.direccion,
+                        email: rec.email,
+                        recordatorio: rec.recordatorio,
+                        visitas: []
+                    });
+                }
+
+                const client = map.get(groupKey);
+                client.visitas.push(rec);
+
+                // Mantener siempre el dato más completo/reciente
+                if (rec.nombre && rec.nombre.length >= (client.nombre || "").length) client.nombre = rec.nombre;
+                if (rec.direccion) client.direccion = rec.direccion;
+                if (rec.email) client.email = rec.email;
+                if (rec.recordatorio) client.recordatorio = rec.recordatorio;
+            });
+
+            const list = [];
+            map.forEach((client) => {
+                // Ordenar visitas de la más reciente a la más antigua
+                client.visitas.sort((a, b) => (b.fechaServicio || "").localeCompare(a.fechaServicio || ""));
+
+                const latestVisit = client.visitas[0];
+                const lastServiceVisit = client.visitas.find((v) => (v.servicio || "").toLowerCase() !== "visita técnica") || latestVisit;
+                const aceptaRec = !String(client.recordatorio || "").toLowerCase().startsWith("no");
+                const isOnlyTechVisit = client.visitas.every((v) => (v.servicio || "").toLowerCase() === "visita técnica");
+
+                const lastDate = parseISODate(lastServiceVisit.fechaServicio);
+                const nextDate = (!isOnlyTechVisit && aceptaRec && lastDate) ? addMonths(lastDate, cycleMonths) : null;
+                const daysLeft = nextDate ? diffDaysFromToday(nextDate) : null;
+
+                let status = "other";
+                let priorityRank = 4;
+
+                if (!aceptaRec || isOnlyTechVisit || !nextDate) {
+                    status = "other";
+                    priorityRank = 4;
+                } else if (daysLeft <= 0) {
+                    status = "urgent";
+                    priorityRank = 1;
+                } else if (daysLeft <= 30) {
+                    status = "soon";
+                    priorityRank = 2;
+                } else {
+                    status = "ok";
+                    priorityRank = 3;
+                }
+
+                client.lastService = lastServiceVisit.servicio || "Servicio";
+                client.lastDateObj = lastDate;
+                client.lastDateISO = lastServiceVisit.fechaServicio || "";
+                client.nextDateObj = nextDate;
+                client.daysLeft = daysLeft;
+                client.aceptaRec = aceptaRec;
+                client.isOnlyTechVisit = isOnlyTechVisit;
+                client.status = status;
+                client.priorityRank = priorityRank;
+
+                list.push(client);
+            });
+
+            groupedClients = list;
+            updateKPIs();
+        }
+
+        function updateKPIs() {
+            const urgent = groupedClients.filter((c) => c.status === "urgent").length;
+            const soon = groupedClients.filter((c) => c.status === "soon").length;
+            const ok = groupedClients.filter((c) => c.status === "ok").length;
+
+            document.getElementById("kpi-urgent").textContent = urgent;
+            document.getElementById("kpi-soon").textContent = soon;
+            document.getElementById("kpi-ok").textContent = ok;
+            document.getElementById("kpi-total").textContent = groupedClients.length;
+            document.getElementById("kpi-visits-sub").textContent = `${rawRecords.length} registros en Sheets`;
+        }
+
+        // ============================================================
+        // FILTRADO, RENDERIZADO Y MENSAJES WHATSAPP
+        // ============================================================
+        function setStatusFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll(".filter-pill").forEach((btn) => {
+                const active = btn.dataset.filter === filter;
+                if (active) {
+                    btn.className = "filter-pill px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#212B3B] text-white transition shadow-xs";
+                } else {
+                    btn.className = "filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition";
+                }
+            });
+            renderClientsList();
+        }
+
+        function buildReminderMessage(client) {
+            const firstName = (client.nombre || "").trim().split(/\s+/)[0] || "Hola";
+            const fechaTxt = formatDateCL(client.lastDateObj);
+
+            if (client.isOnlyTechVisit) {
+                return `¡Hola ${firstName}! Te saluda José de EasyCool Climatización 😊 Te escribo para saber cómo siguió tu equipo después de nuestra visita técnica del ${fechaTxt}. Si necesitas agendar instalación, mantención o revisión, quedo atento por acá ❄️`;
+            }
+
+            if (client.status === "urgent" || client.status === "soon") {
+                return `¡Hola ${firstName}! Te saluda José de EasyCool Climatización ❄️ Te escribo porque ya se cumple el ciclo de mantención preventiva de tu equipo (último servicio: ${client.lastService} el ${fechaTxt}).\n\nMantenerlo al día cuida tu compresor, mantiene el aire limpio y reduce el consumo de luz:\n• Mantención Base + Informe PDF: $45.000\n• Pack Estacional Cero Alergias (espuma germicida + pastilla): $55.000\n\n¿Te gustaría que coordinemos una hora para estos días? 😊`;
+            }
+
+            return `¡Hola ${firstName}! Te saluda José de EasyCool Climatización 😊 ¿Cómo ha andado tu aire acondicionado? Cualquier consulta o si necesitas mantención o instalar otro equipo, cuenta conmigo ❄️`;
+        }
+
+        function renderClientsList() {
+            const grid = document.getElementById("clients-grid");
+            const q = (document.getElementById("search-input").value || "").toLowerCase().trim();
+            const sortBy = document.getElementById("sort-select").value;
+
+            let filtered = groupedClients.filter((c) => {
+                if (currentFilter !== "all" && c.status !== currentFilter) return false;
+                if (!q) return true;
+                const haystack = [c.nombre, c.direccion, c.telefonoRaw, c.email, c.lastService].join(" ").toLowerCase();
+                return haystack.includes(q);
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === "name") return (a.nombre || "").localeCompare(b.nombre || "");
+                if (sortBy === "recent") return (b.lastDateISO || "").localeCompare(a.lastDateISO || "");
+                if (a.priorityRank !== b.priorityRank) return a.priorityRank - b.priorityRank;
+                if (a.daysLeft !== null && b.daysLeft !== null) return a.daysLeft - b.daysLeft;
+                return (b.lastDateISO || "").localeCompare(a.lastDateISO || "");
+            });
+
+            if (!filtered.length) {
+                grid.innerHTML = `
+                    <div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+                        <i class="fas fa-folder-open text-2xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-bold text-slate-700">No hay clientes en esta vista</p>
+                        <p class="text-xs mt-1">Prueba cambiando el filtro o limpiando la búsqueda.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map((c, idx) => {
+                let badgeHtml = `<span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">📋 ${c.isOnlyTechVisit ? "Solo Visita" : "Sin recordatorio"}</span>`;
+                let borderClass = "border-slate-200";
+
+                if (c.status === "urgent") {
+                    const diasVenc = Math.abs(c.daysLeft);
+                    badgeHtml = `<span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">🚨 Vencido hace ${diasVenc} d</span>`;
+                    borderClass = "border-rose-300";
+                } else if (c.status === "soon") {
+                    badgeHtml = `<span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">⚠️ Vence en ${c.daysLeft} d</span>`;
+                    borderClass = "border-amber-300";
+                } else if (c.status === "ok") {
+                    badgeHtml = `<span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✅ Al día (${c.daysLeft} d)</span>`;
+                }
+
+                const waMsg = buildReminderMessage(c);
+                const waUrl = c.telefonoWA ? `https://wa.me/${c.telefonoWA}?text=${encodeURIComponent(waMsg)}` : "#";
+                const historyHtml = c.visitas.length > 1
+                    ? `<details class="mt-2.5 bg-slate-50 rounded-xl border border-slate-200/80 px-3 py-2 text-[11px]">
+                           <summary class="cursor-pointer font-bold text-slate-600">Ver historial (${c.visitas.length} visitas registradas)</summary>
+                           <ul class="mt-1.5 space-y-1 text-slate-600 border-t border-slate-200 pt-1.5">
+                               ${c.visitas.map((v) => `<li>• <strong>${escapeHtml(v.fechaServicio || "Sin fecha")}</strong> — ${escapeHtml(v.servicio)}</li>`).join("")}
+                           </ul>
+                       </details>`
+                    : "";
+
+                return `
+                    <article class="bg-white rounded-2xl border ${borderClass} p-4 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <div class="min-w-0">
+                                    <h3 class="font-brand font-black text-sm sm:text-base text-[#212B3B] leading-tight truncate">
+                                        ${escapeHtml(c.nombre)}
+                                    </h3>
+                                    <p class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                                        <i class="fas fa-map-marker-alt text-[#4981F3]"></i>
+                                        <span>${escapeHtml(c.direccion || "Sin dirección registrada")}</span>
+                                    </p>
+                                </div>
+                                <div class="flex-shrink-0">${badgeHtml}</div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+                                <div>
+                                    <span class="block text-[9.5px] font-bold uppercase text-slate-400">Último Servicio</span>
+                                    <strong class="text-slate-800 block">${escapeHtml(c.lastService)}</strong>
+                                    <span class="text-slate-500">${formatDateCL(c.lastDateObj)}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[9.5px] font-bold uppercase text-slate-400">Próxima Mantención</span>
+                                    <strong class="text-slate-800 block">${c.nextDateObj ? formatDateCL(c.nextDateObj) : "No aplica"}</strong>
+                                    <span class="text-slate-500">${c.aceptaRec ? "Acepta aviso" : "No molestar"}</span>
+                                </div>
+                            </div>
+
+                            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                                <span><i class="fas fa-phone-alt text-slate-400 mr-1"></i>${escapeHtml(c.telefonoRaw || "Sin teléfono")}</span>
+                                ${c.email ? `<span class="truncate"><i class="fas fa-envelope text-slate-400 mr-1"></i>${escapeHtml(c.email)}</span>` : ""}
+                            </div>
+
+                            ${historyHtml}
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5">
+                            ${c.telefonoWA
+                                ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs text-center flex items-center justify-center gap-1.5 transition shadow-xs">
+                                       <i class="fab fa-whatsapp text-sm"></i>
+                                       <span>WhatsApp</span>
+                                   </a>`
+                                : `<span class="flex-1 py-2 px-3 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs text-center">Sin teléfono</span>`
+                            }
+                            <button type="button" onclick="copyClientMessage(${idx})" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" title="Copiar texto de recordatorio">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button type="button" onclick="prefillRepeatVisit(${idx})" class="py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#4981F3] font-bold text-xs transition" title="Registrar nueva visita a este cliente">
+                                <i class="fas fa-calendar-plus"></i>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+
+            window._renderedClients = filtered;
+        }
+
+        function copyClientMessage(index) {
+            const client = window._renderedClients && window._renderedClients[index];
+            if (!client) return;
+            copyTextSafe(buildReminderMessage(client), `Mensaje para ${client.nombre} copiado`);
+        }
+
+        // ============================================================
+        // AGREGAR NUEVO CLIENTE / VISITA (POST A GOOGLE SHEETS)
+        // ============================================================
+        function openNewClientModal() {
+            const form = document.getElementById("form-new-client");
+            if (form) form.reset();
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById("new-fecha").value = today;
+            document.getElementById("modal-new-client").classList.remove("hidden");
+        }
+
+        function prefillRepeatVisit(index) {
+            const c = window._renderedClients && window._renderedClients[index];
+            openNewClientModal();
+            if (!c) return;
+            document.getElementById("new-nombre").value = c.nombre || "";
+            document.getElementById("new-telefono").value = c.telefonoRaw || "";
+            document.getElementById("new-direccion").value = c.direccion || "";
+            document.getElementById("new-email").value = c.email || "";
+            document.getElementById("new-servicio").value = "Mantenimiento";
+        }
+
+        function closeNewClientModal() {
+            document.getElementById("modal-new-client").classList.add("hidden");
+        }
+
+        async function submitNewClient(e) {
+            e.preventDefault();
+            const cfg = getConfig();
+            if (!cfg.url || !cfg.pin) {
+                showToast("Configura tu conexión primero");
+                return;
+            }
+
+            const btn = document.getElementById("btn-submit-new");
+            btn.disabled = true;
+            btn.textContent = "Guardando en Sheets...";
+
+            const payload = {
+                pin: cfg.pin,
+                action: "add",
+                nombre: document.getElementById("new-nombre").value.trim(),
+                telefono: document.getElementById("new-telefono").value.trim(),
+                direccion: document.getElementById("new-direccion").value.trim(),
+                fechaServicio: document.getElementById("new-fecha").value,
+                servicio: document.getElementById("new-servicio").value,
+                recordatorio: document.getElementById("new-recordatorio").value,
+                email: document.getElementById("new-email").value.trim()
+            };
+
+            try {
+                // text/plain evita preflight CORS con Google Apps Script
+                const res = await fetch(cfg.url, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!data || !data.ok) {
+                    throw new Error((data && data.error) || "No se pudo guardar");
+                }
+                closeNewClientModal();
+                showToast("¡Registro guardado en Clientes EasyCool!");
+                await loadClientsFromCloud(false);
+            } catch (err) {
+                showToast("Error al guardar: " + String(err.message || err));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Guardar en Google Sheets";
+            }
+        }
+
+        // ============================================================
+        // ARRANQUE INICIAL
+        // ============================================================
+        function initApp() {
+            const cfg = getConfig();
+            const setupEl = document.getElementById("setup-banner");
+            const workEl = document.getElementById("crm-workspace");
+            document.getElementById("cycle-select").value = String(cycleMonths);
+
+            if (!cfg.url || !cfg.pin) {
+                setupEl.classList.remove("hidden");
+                workEl.classList.add("hidden");
+                document.getElementById("header-subtitle").textContent = "Sin conectar";
+            } else {
+                setupEl.classList.add("hidden");
+                workEl.classList.remove("hidden");
+                loadClientsFromCloud(false);
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closeNewClientModal();
+                closeConfigModal();
+            }
+        });
+
+        window.addEventListener("DOMContentLoaded", initApp);
+    </script>
+</body>
+</html>
