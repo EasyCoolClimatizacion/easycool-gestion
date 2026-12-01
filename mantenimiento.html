@@ -40,7 +40,6 @@
     </script>
 
     <style>
-        /* Fallback de fuente y estilos base offline */
         :root {
             --ec-navy: #1e3a8a;
             --ec-blue: #2563eb;
@@ -54,7 +53,6 @@
             overflow-x: hidden;
         }
 
-        /* Edición visual en vista de reporte */
         [contenteditable="true"]:hover {
             outline: 2px dashed #93c5fd;
             border-radius: 4px;
@@ -66,7 +64,6 @@
             border-radius: 4px;
         }
 
-        /* Canvas de firma HD */
         canvas.signature-pad {
             background-color: #ffffff;
             border-bottom: 2px solid #334155;
@@ -87,7 +84,6 @@
             display: block;
         }
 
-        /* Tarjetas de equipo */
         .equipment-card {
             border-left: 5px solid #2563eb;
             transition: box-shadow 0.2s ease, border-color 0.2s ease;
@@ -96,7 +92,6 @@
         .equipment-card.sem-amarillo { border-left-color: #d97706; }
         .equipment-card.sem-rojo { border-left-color: #dc2626; }
 
-        /* Animación carga IA */
         .ai-pulse {
             animation: pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         }
@@ -105,16 +100,13 @@
             50% { opacity: 0.45; }
         }
 
-        /* Scrollbar sutil */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
 
-        /* Barra inferior adaptada a gestos de navegación Android / Samsung Galaxy */
         .safe-bottom-bar {
             padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
         }
 
-        /* === ESTILOS DE IMPRESIÓN PROFESIONAL (Tamaño Carta Chile) === */
         @media print {
             @page {
                 size: letter portrait;
@@ -177,12 +169,12 @@
         }
     </style>
 </head>
-<body class="pb-24 sm:pb-12">
+<body class="pb-28 sm:pb-14">
 
     <!-- =========== TOAST NOTIFICACIONES =========== -->
     <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
 
-    <!-- =========== MODAL CONFIRMACIÓN PERSONALIZADO (SIN ALERT/CONFIRM) =========== -->
+    <!-- =========== MODAL CONFIRMACIÓN PERSONALIZADO =========== -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[90] hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
             <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar acción</h3>
@@ -200,7 +192,7 @@
             <div class="p-4 sm:p-5 bg-slate-900 text-white flex justify-between items-center">
                 <div>
                     <h3 class="text-base sm:text-lg font-bold">Directorio de Clientes y Catastro</h3>
-                    <p class="text-xs text-slate-300">Precarga clientes recurrentes y sus equipos en 1 clic</p>
+                    <p class="text-xs text-slate-300">Precarga clientes recurrentes, equipos y sus códigos QR en 1 clic</p>
                 </div>
                 <button type="button" onclick="closeModal('clients-modal')" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">✕</button>
             </div>
@@ -218,23 +210,42 @@
                     </label>
                 </div>
             </div>
-            <div id="clients-list" class="p-4 overflow-y-auto space-y-3 flex-1">
-                <!-- Lista dinámica de clientes -->
-            </div>
+            <div id="clients-list" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
         </div>
     </div>
 
-    <!-- =========== MODAL CONFIGURACIÓN (TÉCNICOS, FOLIO, API KEY SEGURA) =========== -->
+    <!-- =========== MODAL CONFIGURACIÓN (TÉCNICOS, FOLIO, PUENTE QR, API KEY) =========== -->
     <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80] hidden items-center justify-center p-3 sm:p-4 no-print">
         <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[88vh] flex flex-col border border-slate-200 overflow-hidden">
             <div class="p-4 sm:p-5 bg-slate-900 text-white flex justify-between items-center">
                 <div>
                     <h3 class="text-base sm:text-lg font-bold">Configuración EasyCool Pro</h3>
-                    <p class="text-xs text-slate-300">Técnicos, correlativo de folios y clave IA local</p>
+                    <p class="text-xs text-slate-300">Conexión Pasaporte QR, técnicos, folios y clave IA</p>
                 </div>
                 <button type="button" onclick="closeModal('settings-modal')" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">✕</button>
             </div>
-            <div class="p-5 overflow-y-auto space-y-6">
+            <div class="p-5 overflow-y-auto space-y-5">
+                <!-- Conexión Google Sheets / Pasaporte QR -->
+                <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                    <h4 class="text-xs font-extrabold text-blue-900 uppercase mb-1">☁️ Puente Pasaporte QR (Google Sheets & Drive)</h4>
+                    <p class="text-xs text-blue-800 mb-2.5">Pega una sola vez la URL de tu Apps Script (la misma que termina en <code class="bg-white px-1 rounded">/exec</code>). Quedará guardada en este dispositivo.</p>
+                    <div class="space-y-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-0.5">URL Aplicación Web (Apps Script)</label>
+                            <input id="cfg-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-blue-300 p-2 text-xs bg-white">
+                        </div>
+                        <div class="flex items-end gap-2">
+                            <div class="w-32">
+                                <label class="block text-[11px] font-bold text-slate-700 mb-0.5">PIN Técnico</label>
+                                <input id="cfg-gas-pin" type="password" placeholder="1811" class="w-full rounded-xl border border-blue-300 p-2 text-xs bg-white font-bold">
+                            </div>
+                            <button type="button" onclick="saveGasConfig()" class="flex-1 py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs">
+                                Guardar Conexión QR
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Correlativo Folio -->
                 <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
                     <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Correlativo de Folios</h4>
@@ -243,7 +254,7 @@
                             <label class="block text-xs text-slate-500 mb-1">Próximo número de folio automático</label>
                             <input id="cfg-next-folio" type="number" min="1" class="w-full rounded-xl border border-slate-300 p-2 text-sm font-semibold">
                         </div>
-                        <button type="button" onclick="saveFolioConfig()" class="mt-5 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700">Guardar</button>
+                        <button type="button" onclick="saveFolioConfig()" class="mt-5 px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-black">Guardar</button>
                     </div>
                 </div>
 
@@ -260,10 +271,10 @@
 
                 <!-- Seguridad API Key Gemini -->
                 <div class="bg-purple-50 p-4 rounded-xl border border-purple-200">
-                    <h4 class="text-xs font-bold text-purple-900 uppercase mb-1">✨ Clave API de Gemini (Opcional / Uso Externo)</h4>
-                    <p class="text-xs text-purple-700 mb-2">Tu clave ya no se guarda en el código HTML por seguridad. Si usas esta app fuera de este entorno (en tu servidor o celular), pega aquí tu clave rotada; se guardará solo en este dispositivo.</p>
+                    <h4 class="text-xs font-bold text-purple-900 uppercase mb-1">✨ Clave API de Gemini (Asistente IA)</h4>
+                    <p class="text-xs text-purple-700 mb-2">Se guarda localmente solo en este navegador.</p>
                     <div class="flex gap-2">
-                        <input id="cfg-api-key" type="password" placeholder="AIza... (dejar vacío para usar entorno integrado)" class="flex-1 rounded-xl border border-purple-300 p-2 text-xs bg-white">
+                        <input id="cfg-api-key" type="password" placeholder="AIza..." class="flex-1 rounded-xl border border-purple-300 p-2 text-xs bg-white">
                         <button type="button" onclick="saveApiKeyConfig()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-xl">Guardar</button>
                     </div>
                 </div>
@@ -271,13 +282,69 @@
         </div>
     </div>
 
-    <!-- =========== MODAL ZOOM DE FIRMA (PANTALLA AMPLIA PARA CELULAR/TABLET) =========== -->
+    <!-- =========== MODAL SINCRONIZAR CON PASAPORTES QR (1 CLIC) =========== -->
+    <div id="qr-sync-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-[92] hidden items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
+            <div class="p-4 sm:p-5 bg-indigo-950 text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                        <span>☁️</span> Enviar a Pasaportes QR
+                    </h3>
+                    <p class="text-xs text-indigo-200">Publica mediciones y adjunta el PDF en todos los stickers a la vez</p>
+                </div>
+                <button type="button" onclick="closeModal('qr-sync-modal')" class="p-2 rounded-lg hover:bg-indigo-900 text-indigo-200 hover:text-white">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+                <!-- Alerta si falta configurar URL de Apps Script -->
+                <div id="qr-sync-url-box" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+                    <p class="text-xs font-bold text-amber-900">⚠️ Falta pegar la URL de tu Apps Script (se guarda para siempre):</p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="qr-quick-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs">
+                        <input id="qr-quick-pin" type="password" value="1811" placeholder="PIN" class="w-20 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+                        <button type="button" onclick="saveQuickGasUrl()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg">Conectar</button>
+                    </div>
+                </div>
+
+                <!-- Lista visual de equipos y sus stickers -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-extrabold text-slate-700 uppercase">1. Verifica el código QR de cada equipo</span>
+                        <span class="text-[11px] text-slate-500">Deja vacío si un equipo no tiene sticker</span>
+                    </div>
+                    <div id="qr-sync-items-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- Adjuntar PDF guardado -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <span class="text-xs font-extrabold text-slate-700 uppercase block mb-1">2. Adjuntar Informe PDF (Opcional)</span>
+                    <p class="text-[11px] text-slate-500 mb-2.5">Si ya presionaste "Guardar PDF", selecciónalo aquí para que quede visible en todos los stickers marcados.</p>
+                    <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-white hover:bg-blue-50 border-2 border-dashed border-blue-300 rounded-xl text-xs font-bold text-blue-700 cursor-pointer transition">
+                        <span>📄</span>
+                        <span id="qr-pdf-file-label">Seleccionar archivo PDF o Foto del Informe</span>
+                        <input id="qr-pdf-file-input" type="file" accept="application/pdf,image/*" class="hidden" onchange="handleQrPdfSelect(this)">
+                    </label>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-3">
+                <button type="button" onclick="closeModal('qr-sync-modal')" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold">
+                    Cerrar
+                </button>
+                <button id="qr-sync-submit-btn" type="button" onclick="executeQrBatchSync()" class="flex-1 py-2.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
+                    <span>🚀</span> Publicar en Pasaportes QR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========== MODAL ZOOM DE FIRMA =========== -->
     <div id="signature-zoom-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-[95] hidden items-center justify-center p-2 sm:p-4 no-print">
         <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full flex flex-col border border-slate-200 overflow-hidden">
             <div class="px-4 py-3 sm:px-5 sm:py-4 bg-slate-900 text-white flex justify-between items-center gap-3">
                 <div>
                     <h3 id="sig-zoom-title" class="text-sm sm:text-base font-bold">Ampliar Firma</h3>
-                    <p class="text-[11px] text-slate-300">Firma cómodamente con tu dedo o lápiz táctil (puedes girar el teléfono en horizontal)</p>
+                    <p class="text-[11px] text-slate-300">Firma cómodamente con tu dedo o lápiz táctil</p>
                 </div>
                 <button type="button" onclick="closeSignatureZoom()" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">✕</button>
             </div>
@@ -308,10 +375,8 @@
     <div id="form-section" class="px-2 sm:px-6 pt-3 sm:pt-6 no-print">
         <div class="max-w-5xl mx-auto bg-white p-4 sm:p-7 rounded-2xl shadow-xl border border-slate-200">
 
-            <!-- CABECERA OFICIAL EASYCOOL + BARRA DE ACCIONES -->
             <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6 border-b border-slate-200 pb-4">
                 <div class="flex items-center justify-between">
-                    <!-- Nuevo Logo Horizontal EasyCool -->
                     <div class="easycool-logo flex flex-row items-center font-montserrat select-none gap-3 sm:gap-3.5">
                         <div class="relative w-[52px] h-[52px] sm:w-[58px] sm:h-[58px] bg-brand-blue rounded-full flex flex-col justify-center items-end pr-[9.5px] sm:pr-[10.5px] gap-[3.8px] sm:gap-[4.2px] shadow-sm shrink-0">
                             <div class="h-[6.6px] sm:h-[7.4px] w-[31.6px] sm:w-[35.3px] bg-brand-bar1 rounded-full"></div>
@@ -358,7 +423,6 @@
                     </button>
                 </div>
 
-                <!-- Fila OT -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">N° Folio OT</label>
@@ -380,16 +444,12 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Técnico Responsable</label>
-                        <select id="gen-tecnico" onchange="scheduleAutoSave()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                            <!-- Poblado dinámicamente -->
-                        </select>
+                        <select id="gen-tecnico" onchange="scheduleAutoSave()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></select>
                     </div>
                 </div>
 
-                <!-- Guía Interna Exclusiva para el Técnico (NO aparece en el PDF) -->
                 <div id="tech-service-guide" class="mb-4 rounded-xl border border-l-4 p-3 transition-all duration-200 no-print"></div>
 
-                <!-- Fila Cliente -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Cliente / Razón Social *</label>
@@ -425,9 +485,7 @@
                 <span class="text-[11px] text-slate-500 hidden sm:inline">Las fotos se comprimen automáticamente para PDF liviano</span>
             </div>
 
-            <div id="equipments-container" class="space-y-6 mb-6">
-                <!-- Tarjetas de equipo renderizadas dinámicamente -->
-            </div>
+            <div id="equipments-container" class="space-y-6 mb-6"></div>
 
             <!-- BOTONES DE ACCIÓN PRINCIPALES -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -445,10 +503,8 @@
     <!-- =========== PANTALLA 2: INFORME FINAL (FORMATO CARTA CHILE) =========== -->
     <div id="report-section" class="max-w-[21.5cm] mx-auto bg-white p-5 sm:p-8 sm:my-6 rounded-none sm:rounded-2xl shadow-2xl printable-section hidden min-h-[27.9cm] relative flex flex-col justify-between">
         <div>
-            <!-- HEADER CORPORATIVO EASYCOOL -->
             <header class="flex justify-between items-start border-b-2 border-blue-700 pb-4 mb-5">
                 <div class="w-2/3 pr-4">
-                    <!-- Nuevo Logo Horizontal EasyCool (Versión Certificado PDF) -->
                     <div class="easycool-logo flex flex-row items-center font-montserrat select-none gap-3 mb-2">
                         <div class="relative w-[50px] h-[50px] bg-brand-blue rounded-full flex flex-col justify-center items-end pr-[9px] gap-[3.6px] shadow-xs shrink-0">
                             <div class="h-[6.4px] w-[30.5px] bg-brand-bar1 rounded-full"></div>
@@ -481,7 +537,6 @@
             </header>
 
             <main>
-                <!-- DATOS CLIENTE -->
                 <section class="mb-4 bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 page-break-inside-avoid">
                     <div class="sm:border-r sm:border-slate-300 sm:pr-3">
                         <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider block">Cliente / Razón Social</span>
@@ -497,17 +552,12 @@
                     </div>
                 </section>
 
-                <!-- RESUMEN EJECUTIVO (SEMÁFORO GLOBAL) -->
                 <section id="rep-executive-summary" class="mb-5 page-break-inside-avoid"></section>
-
-                <!-- DETALLE DE EQUIPOS -->
                 <div id="report-equipments-container" class="space-y-5"></div>
             </main>
         </div>
 
-        <!-- FIRMAS Y PIE DE PÁGINA (AGRUPADO PARA EVITAR CORTES EN IMPRESIÓN) -->
         <div class="signatures-footer-wrap mt-8 pt-5 border-t border-slate-300">
-            <!-- FIRMAS HD CON ESPACIO AMPLIO Y MODO ZOOM -->
             <div class="grid grid-cols-2 gap-6 sm:gap-10 mb-6">
                 <div class="text-center">
                     <div class="sig-box-frame mx-auto w-full max-w-[300px] overflow-hidden">
@@ -541,7 +591,6 @@
                 </div>
             </div>
 
-            <!-- FOOTER OFICIAL -->
             <footer class="pt-3 border-t border-slate-200 text-center">
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-2 mb-2 px-2">
                     <div class="text-left">
@@ -563,19 +612,19 @@
     </div>
 
     <!-- =========== BARRA FLOTANTE DE ACCIONES EN VISTA REPORTE =========== -->
-    <div id="mant-print-actions" class="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur border-t border-slate-200 p-3 safe-bottom-bar shadow-[0_-6px_15px_-3px_rgba(0,0,0,0.1)] no-print z-50 hidden">
+    <div id="mant-print-actions" class="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur border-t border-slate-200 p-2.5 safe-bottom-bar shadow-[0_-6px_15px_-3px_rgba(0,0,0,0.1)] no-print z-50 hidden">
         <div class="max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button type="button" onclick="editReport()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition">
                 ✏️ Editar Datos
             </button>
-            <button type="button" onclick="copyReportSummary()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition">
-                📋 Copiar Resumen
+            <button type="button" onclick="printReport()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 rounded-xl shadow-md text-xs sm:text-sm transition">
+                🖨️ Guardar PDF
+            </button>
+            <button type="button" onclick="openQrSyncModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl shadow-md text-xs sm:text-sm transition">
+                ☁️ Enviar a QR
             </button>
             <button type="button" onclick="shareWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition">
                 💬 WhatsApp
-            </button>
-            <button type="button" onclick="printReport()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-3 rounded-xl shadow-md text-xs sm:text-sm transition">
-                🖨️ Guardar PDF
             </button>
         </div>
     </div>
@@ -585,8 +634,6 @@
 // CONFIGURACIÓN GLOBAL, MODELO DE DATOS HVAC Y UTILIDADES SEGURAS
 // ============================================================================
 
-// Clave vacía para entorno Canvas (se inyecta automáticamente en ejecución).
-// En uso externo (hosting propio/móvil), el usuario puede guardar su clave rotada en Configuración -> localStorage.
 const apiKey = "";
 const GEMINI_MODEL = "gemini-3-flash-preview";
 const APP_DEFAULT_TITLE = "EasyCool Pro - Informes Técnicos HVAC";
@@ -596,14 +643,15 @@ const STORAGE_KEYS = {
     FOLIO: "ec_pro_next_folio",
     CLIENTS: "ec_pro_clients_v2",
     TECHS: "ec_pro_techs_v2",
-    API_KEY: "ec_pro_custom_api_key"
+    API_KEY: "ec_pro_custom_api_key",
+    GAS_URL: "ec_pro_gas_url",
+    GAS_PIN: "ec_pro_gas_pin"
 };
 
 const DEFAULT_TECHS = [
     { name: "José Guerrero", rut: "15.963.315-2" }
 ];
 
-// Definición técnica ASHRAE 180 / TC 9.9 por familia de equipos
 const HVAC_FAMILIES = {
     split: {
         label: "Split (Muro / Piso-Cielo / Cassette / Ducto)",
@@ -686,7 +734,6 @@ const PHOTO_CATEGORIES = [
     { key: "hallazgos", label: "Evidencia Hallazgos" }
 ];
 
-// Guías internas exclusivas para el técnico (NUNCA se incluyen en el PDF del cliente)
 const SERVICE_TYPE_GUIDES = {
     "Preventivo Nivel 1 (Básico / Operacional)": {
         title: "Guía Nivel 1 (Básico / Operacional)",
@@ -720,7 +767,6 @@ const SERVICE_TYPE_GUIDES = {
     }
 };
 
-// Estado en memoria de la aplicación
 let appState = {
     folio: "2100",
     folioIncremented: false,
@@ -735,8 +781,8 @@ let appState = {
 let autoSaveTimer = null;
 let confirmCallback = null;
 let activeZoomRole = null;
+let qrPdfAttachment = { base64: "", mime: "", name: "" };
 
-// --- SANITIZACIÓN HTML SEGURA ---
 function escapeHtml(str) {
     if (str === null || str === undefined) return "";
     return String(str)
@@ -747,7 +793,6 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
-// --- NOTIFICACIONES TOAST (SIN ALERT) ---
 function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     if (!container) return;
@@ -768,7 +813,6 @@ function showToast(message, type = "info") {
     }, 3200);
 }
 
-// --- MODAL DE CONFIRMACIÓN (SIN CONFIRM) ---
 function openConfirmModal(title, message, onConfirm, danger = false) {
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-message").textContent = message;
@@ -808,7 +852,6 @@ function openModal(id) {
     m.classList.add("flex");
 }
 
-// --- FORMATO Y VALIDACIÓN RUT CHILENO (MÓDULO 11) ---
 function cleanRut(val) {
     return (val || "").replace(/[^0-9kK]/g, "").toUpperCase();
 }
@@ -824,7 +867,7 @@ function formatRutString(val) {
 
 function validateRutChile(val) {
     const clean = cleanRut(val);
-    if (clean.length < 8) return null; // Aún incompleto
+    if (clean.length < 8) return null;
     const body = clean.slice(0, -1);
     const dv = clean.slice(-1);
     if (!/^\d+$/.test(body)) return false;
@@ -849,7 +892,6 @@ function handleClientRutInput(el) {
     scheduleAutoSave();
 }
 
-// Formato automático para los 8 dígitos posteriores al prefijo fijo +569
 function formatChileMobileBody(val) {
     let digits = String(val || "").replace(/\D/g, "");
     if (digits.startsWith("569") && digits.length > 8) {
@@ -888,7 +930,6 @@ function updateRutStatusBadge(val) {
     }
 }
 
-// --- FECHA FORMATO CHILE ---
 function getTodayISO() {
     const d = new Date();
     const y = d.getFullYear();
@@ -904,7 +945,6 @@ function formatDateCL(isoStr) {
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
-// --- GESTIÓN DE FOLIOS (SIN SALTOS AL EDITAR) ---
 function getNextStoredFolio() {
     let f = parseInt(localStorage.getItem(STORAGE_KEYS.FOLIO) || "2100", 10);
     if (isNaN(f) || f < 1) f = 2100;
@@ -919,7 +959,6 @@ function advanceStoredFolio(usedFolioStr) {
     }
 }
 
-// --- GESTIÓN DE TÉCNICOS ---
 function getTechnicians() {
     try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.TECHS));
@@ -937,7 +976,6 @@ function populateTechSelect(selectedIdx = 0) {
     sel.value = String(Math.min(selectedIdx, techs.length - 1));
 }
 
-// --- GUÍA INTERNA DINÁMICA PARA EL TÉCNICO (SOLO FORMULARIO) ---
 function updateTechServiceGuide() {
     const sel = document.getElementById("gen-tipo-servicio");
     const box = document.getElementById("tech-service-guide");
@@ -968,6 +1006,7 @@ function createDefaultEquipment(family = "split") {
     spec.checklist.forEach((_, idx) => { checklist[idx] = "OK"; });
     return {
         uid: "eq_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        qrCode: "",
         family: family,
         subtype: spec.subtypes[0],
         marca: "",
@@ -980,13 +1019,9 @@ function createDefaultEquipment(family = "split") {
         proximaMantencion: "Trimestral (3 meses)",
         checklist: checklist,
         params: {
-            // Split
             modo: "Frío", gas: "R-410A", pBaja: "", pAlta: "", voltaje: "220", amp: "", tRet: "", tIny: "",
-            // Fan Coil
             fluido: "Agua Helada", tAguaEnt: "", tAguaSal: "", dpPt: "",
-            // Rooftop
             vL12: "", vL23: "", vL31: "", ampComp: "", ampVent: "", shSc: "", megado: "",
-            // Precisión
             tCtrl: "", tPat: "", hrCtrl: "", hrPat: "", ampHum: "", dpPiso: "", relevoN1: ""
         },
         hallazgos: "",
@@ -1010,6 +1045,7 @@ function duplicateEquipment(uid) {
     if (!src) return;
     const clone = JSON.parse(JSON.stringify(src));
     clone.uid = "eq_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    clone.qrCode = "";
     clone.serie = "";
     clone.ubicacion = src.ubicacion ? `${src.ubicacion} (copia)` : "";
     clone.photos = { antesDespues: [], filtros: [], exterior: [], hallazgos: [] };
@@ -1017,7 +1053,7 @@ function duplicateEquipment(uid) {
     appState.equipments.push(clone);
     renderAllEquipments();
     scheduleAutoSave();
-    showToast("Equipo duplicado (sin fotos ni serie)", "success");
+    showToast("Equipo duplicado (sin fotos ni QR)", "success");
 }
 
 function removeEquipment(uid) {
@@ -1053,7 +1089,7 @@ function changeEquipmentFamily(uid, newFamily) {
 function updateEqField(uid, field, value) {
     const eq = appState.equipments.find(e => e.uid === uid);
     if (!eq) return;
-    eq[field] = value;
+    eq[field] = field === "qrCode" ? String(value || "").toUpperCase().trim() : value;
     if (field === "semaphore") {
         renderSingleCardAppearance(uid);
     }
@@ -1094,7 +1130,6 @@ function renderSingleCardAppearance(uid) {
     card.classList.add(eq.semaphore === "ROJO" ? "sem-rojo" : eq.semaphore === "AMARILLO" ? "sem-amarillo" : "sem-verde");
 }
 
-// --- CÁLCULOS TÉCNICOS AUTOMÁTICOS POR FAMILIA ---
 function computeEquipmentMetrics(eq) {
     const p = eq.params;
     const n = (v) => (v !== "" && v !== null && v !== undefined && !isNaN(parseFloat(v))) ? parseFloat(v) : null;
@@ -1118,13 +1153,11 @@ function computeEquipmentMetrics(eq) {
     const tIny = n(p.tIny);
     if (tRet !== null && tIny !== null) {
         if (eq.family === "split" && p.modo === "Calor") {
-            // Modo Calor: Inyección - Retorno
             metrics.dtAir = +(tIny - tRet).toFixed(1);
             if (metrics.dtAir <= 0) { metrics.dtAirStatus = "bad"; metrics.dtAirMsg = "No calefacciona"; }
             else if (metrics.dtAir < 12) { metrics.dtAirStatus = "warn"; metrics.dtAirMsg = "Bajo rendimiento"; }
             else { metrics.dtAirStatus = "ok"; metrics.dtAirMsg = "Rango óptimo"; }
         } else {
-            // Modo Frío / General: Retorno - Inyección
             metrics.dtAir = +(tRet - tIny).toFixed(1);
             if (metrics.dtAir <= 0) { metrics.dtAirStatus = "bad"; metrics.dtAirMsg = "¡Inversión / No enfría!"; }
             else if (metrics.dtAir < 8) { metrics.dtAirStatus = "warn"; metrics.dtAirMsg = "Bajo ΔT (revisar)"; }
@@ -1209,7 +1242,6 @@ function buildAutoMetricsBadges(eq) {
     return html || `<span class="text-[11px] text-slate-400 italic">Ingresa temperaturas/voltajes para calcular indicadores automáticos</span>`;
 }
 
-// --- RENDER DE PARÁMETROS ESPECÍFICOS POR FAMILIA ---
 function buildParamsFieldsHTML(eq) {
     const u = eq.uid;
     const p = eq.params;
@@ -1283,7 +1315,6 @@ function buildParamsFieldsHTML(eq) {
         </div>`;
     }
 
-    // Precisión (CRAC / CRAH / InRow)
     return `
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div><label class="block text-[10px] font-bold text-purple-700 mb-0.5">T° Controlador (°C)</label>${inp("tCtrl", "Ej: 22.0", "number")}</div>
@@ -1299,7 +1330,6 @@ function buildParamsFieldsHTML(eq) {
     </div>`;
 }
 
-// --- RENDER PRINCIPAL DE TODAS LAS TARJETAS DE EQUIPOS ---
 function renderAllEquipments() {
     const container = document.getElementById("equipments-container");
     document.getElementById("eq-total-badge").textContent = appState.equipments.length;
@@ -1309,7 +1339,6 @@ function renderAllEquipments() {
         const spec = HVAC_FAMILIES[eq.family] || HVAC_FAMILIES.split;
         const semClass = eq.semaphore === "ROJO" ? "sem-rojo" : eq.semaphore === "AMARILLO" ? "sem-amarillo" : "sem-verde";
 
-        // Conteo checklist
         const states = Object.values(eq.checklist);
         const okCount = states.filter(s => s === "OK").length;
         const obsCount = states.filter(s => s === "OBS").length;
@@ -1358,7 +1387,6 @@ function renderAllEquipments() {
 
         return `
         <div id="card-${eq.uid}" class="equipment-card ${semClass} bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
-            <!-- Cabecera Tarjeta Equipo -->
             <div class="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap justify-between items-center gap-2">
                 <div class="flex items-center gap-2">
                     <span class="bg-blue-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">EQUIPO #${num}</span>
@@ -1371,7 +1399,6 @@ function renderAllEquipments() {
             </div>
 
             <div class="p-4 sm:p-5 space-y-5">
-                <!-- Selector de Familia de Equipo -->
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">Familia de Equipo (adapta checklist y parámetros)</label>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1384,8 +1411,12 @@ function renderAllEquipments() {
                     </div>
                 </div>
 
-                <!-- Identificación del Activo -->
+                <!-- Identificación del Activo + Código Sticker QR -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="bg-indigo-50/70 p-2 rounded-xl border border-indigo-200">
+                        <label class="block text-[10px] font-extrabold text-indigo-900 mb-0.5">🏷️ Sticker QR (Opcional)</label>
+                        <input type="text" value="${escapeHtml(eq.qrCode || "")}" oninput="updateEqField('${eq.uid}','qrCode',this.value)" placeholder="Ej: EC-001" class="w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-extrabold uppercase text-indigo-900 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Subtipo</label>
                         <select onchange="updateEqField('${eq.uid}','subtype',this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold">
@@ -1407,19 +1438,11 @@ function renderAllEquipments() {
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Tag / Ubicación Exacta</label>
-                        <input type="text" value="${escapeHtml(eq.ubicacion)}" oninput="updateEqField('${eq.uid}','ubicacion',this.value)" placeholder="Ej: Sala Servidores Piso 2" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
+                        <input type="text" value="${escapeHtml(eq.ubicacion)}" oninput="updateEqField('${eq.uid}','ubicacion',this.value)" placeholder="Ej: Recepción / Sala Reuniones" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 mb-0.5">N° de Serie</label>
                         <input type="text" value="${escapeHtml(eq.serie)}" oninput="updateEqField('${eq.uid}','serie',this.value)" placeholder="Nº Serie" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Seguridad Eléctrica (LOTO)</label>
-                        <select onchange="updateEqField('${eq.uid}','loto',this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs">
-                            <option value="Sí" ${eq.loto === "Sí" ? "selected" : ""}>✓ LOTO Aplicado (Desenergizado)</option>
-                            <option value="N/A" ${eq.loto === "N/A" ? "selected" : ""}>N/A (Solo inspección visual)</option>
-                            <option value="No" ${eq.loto === "No" ? "selected" : ""}>No aplicado</option>
-                        </select>
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Próxima Mantención Sugerida</label>
@@ -1431,7 +1454,6 @@ function renderAllEquipments() {
                     </div>
                 </div>
 
-                <!-- Checklist Técnico Dinámico -->
                 <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                     <div class="flex flex-wrap justify-between items-center gap-2 mb-2 pb-1.5 border-b border-slate-200">
                         <div class="flex items-center gap-2">
@@ -1445,7 +1467,6 @@ function renderAllEquipments() {
                     <div>${checklistHTML}</div>
                 </div>
 
-                <!-- Parámetros Medidos + Indicadores Automáticos + IA -->
                 <div class="bg-blue-50/40 p-3.5 rounded-xl border border-blue-100">
                     <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
                         <span class="text-xs font-extrabold text-slate-800 uppercase">Parámetros Medidos</span>
@@ -1460,7 +1481,6 @@ function renderAllEquipments() {
                     <div id="ai-box-${eq.uid}" class="hidden mt-3 p-3 bg-purple-50 border border-purple-200 rounded-xl text-xs text-slate-800"></div>
                 </div>
 
-                <!-- Semáforo de Estado Final + Observaciones + Redactor IA -->
                 <div class="space-y-3">
                     <div>
                         <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1.5">Semáforo de Estado de Entrega</label>
@@ -1491,12 +1511,11 @@ function renderAllEquipments() {
                             </button>
                         </div>
                         <textarea id="obs-${eq.uid}" oninput="updateEqField('${eq.uid}','hallazgos',this.value)" rows="3"
-                            placeholder="Anota hallazgos rápidos (ej: 'cap hinchado, drenaje tapado') y usa 'Redactar Profesionalmente' para convertirlo en texto técnico comercial..."
+                            placeholder="Anota hallazgos rápidos (ej: 'cap hinchado, drenaje tapado') y usa 'Redactar Profesionalmente'..."
                             class="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:ring-2 focus:ring-blue-500 outline-none">${escapeHtml(eq.hallazgos)}</textarea>
                     </div>
                 </div>
 
-                <!-- Registro Fotográfico Organizado con Compresión -->
                 <div class="border-t border-slate-200 pt-3">
                     <span class="text-xs font-extrabold text-blue-700 uppercase block mb-2">Registro Fotográfico (Compresión Automática HD)</span>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -1571,7 +1590,7 @@ function deletePhoto(uid, catKey, photoIdx) {
 }
 
 // ============================================================================
-// INTEGRACIÓN GEMINI API (CON BACKOFF EXPONENCIAL Y SIN CLAVE EXPUESTA)
+// INTEGRACIÓN GEMINI API
 // ============================================================================
 
 function getEffectiveApiKey() {
@@ -1726,7 +1745,7 @@ async function polishObservationsAI(uid) {
 }
 
 // ============================================================================
-// GENERACIÓN DEL CERTIFICADO CONSOLIDADO (VISTA CARTA CHILE)
+// GENERACIÓN DEL CERTIFICADO CONSOLIDADO
 // ============================================================================
 
 function syncHeaderInputsToState() {
@@ -1815,7 +1834,6 @@ function buildReportParamsTable(eq) {
 function generateReport() {
     syncHeaderInputsToState();
 
-    // Poblar encabezado
     const cleanFolioNum = appState.folio.replace(/[^0-9A-Za-z-]/g, "") || "2100";
     document.getElementById("rep-folio-numero").textContent = `Folio: #${cleanFolioNum}`;
     document.getElementById("rep-fecha").textContent = `Fecha: ${formatDateCL(appState.fecha)}`;
@@ -1826,7 +1844,6 @@ function generateReport() {
     document.getElementById("rep-cliente-contacto").textContent = appState.cliente.contacto ? `• Contacto: ${appState.cliente.contacto}` : "";
     document.getElementById("rep-cliente-direccion").textContent = appState.cliente.direccion || "—";
 
-    // Técnico seleccionado
     const techs = getTechnicians();
     const tech = techs[appState.tecnicoIdx] || techs[0];
     document.getElementById("rep-tech-name").textContent = tech.name;
@@ -1835,7 +1852,6 @@ function generateReport() {
     document.getElementById("mant-sig-client-name").textContent = appState.cliente.nombre || "Recepción Conforme";
     document.getElementById("mant-sig-client-rut").textContent = appState.cliente.rut ? `RUT: ${appState.cliente.rut}` : "Cliente / Representante";
 
-    // Resumen Ejecutivo (Semáforo Global)
     const total = appState.equipments.length;
     const verdes = appState.equipments.filter(e => e.semaphore === "VERDE").length;
     const amarillos = appState.equipments.filter(e => e.semaphore === "AMARILLO").length;
@@ -1858,8 +1874,9 @@ function generateReport() {
             <tbody>
                 ${appState.equipments.map((eq, i) => {
                     const badgeCls = eq.semaphore === "ROJO" ? "bg-red-100 text-red-800" : eq.semaphore === "AMARILLO" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
+                    const qrTag = eq.qrCode ? ` [${escapeHtml(eq.qrCode)}]` : "";
                     return `<tr class="border-t border-slate-100">
-                        <td class="p-1 font-bold">#${i + 1}</td>
+                        <td class="p-1 font-bold">#${i + 1}${qrTag}</td>
                         <td class="p-1">${escapeHtml(eq.subtype)} ${eq.marca ? `(${escapeHtml(eq.marca)})` : ""} ${escapeHtml(eq.capacidad)}</td>
                         <td class="p-1">${escapeHtml(eq.ubicacion || "—")}</td>
                         <td class="p-1 text-center"><span class="px-1.5 py-0.5 rounded font-bold ${badgeCls}">${eq.semaphore}</span></td>
@@ -1884,7 +1901,6 @@ function generateReport() {
         ${miniRoster}
     </div>`;
 
-    // Renderizar tarjetas de cada equipo
     const container = document.getElementById("report-equipments-container");
     container.innerHTML = appState.equipments.map((eq, idx) => {
         const num = idx + 1;
@@ -1896,7 +1912,6 @@ function generateReport() {
             ROJO: { bg: "bg-red-600", text: "🔴 ROJO — FALLA CRÍTICA", box: "bg-red-50 border-red-200 text-red-950" }
         }[eq.semaphore] || { bg: "bg-emerald-500", text: "🟢 OPERATIVO", box: "bg-slate-50 border-slate-200" };
 
-        // Badges del checklist con estados diferenciados
         const checklistBadges = spec.checklist.map((itemText, i) => {
             const st = eq.checklist[i] || "OK";
             if (st === "N/A") return "";
@@ -1909,7 +1924,6 @@ function generateReport() {
             return `<span class="inline-block border rounded px-1.5 py-0.5 text-[8.8px] mr-1 mb-1 leading-tight ${cls}">${icon} ${escapeHtml(itemText)}</span>`;
         }).join("");
 
-        // Cuadrícula fotográfica ADAPTABLE (solo categorías con fotos)
         const activePhotoCats = PHOTO_CATEGORIES.filter(c => (eq.photos[c.key] || []).length > 0);
         let photosSection = "";
         if (activePhotoCats.length > 0) {
@@ -1931,12 +1945,13 @@ function generateReport() {
             </div>`;
         }
 
+        const qrLabel = eq.qrCode ? ` • QR: ${escapeHtml(eq.qrCode)}` : "";
+
         return `
         <div class="equipment-section border border-slate-300 rounded-xl overflow-hidden page-break-inside-avoid shadow-xs bg-white">
-            <!-- Encabezado Equipo -->
             <div class="bg-blue-700 text-white px-3 py-2 flex flex-wrap justify-between items-center gap-2">
                 <div>
-                    <span class="font-extrabold text-xs uppercase">EQUIPO #${num} — ${escapeHtml(eq.subtype)}</span>
+                    <span class="font-extrabold text-xs uppercase">EQUIPO #${num}${qrLabel} — ${escapeHtml(eq.subtype)}</span>
                     <span class="text-[10px] text-blue-100 ml-1.5">
                         ${[eq.marca, eq.modelo, eq.capacidad].filter(Boolean).map(escapeHtml).join(" • ")}
                     </span>
@@ -1946,7 +1961,6 @@ function generateReport() {
                 </span>
             </div>
 
-            <!-- Sub-barra identificación -->
             <div class="bg-slate-50 border-b border-slate-200 px-3 py-1.5 flex flex-wrap justify-between gap-2 text-[9.5px] text-slate-600">
                 <span><strong>Ubicación/Tag:</strong> ${escapeHtml(eq.ubicacion || "No especificada")}</span>
                 <span><strong>N° Serie:</strong> ${escapeHtml(eq.serie || "—")}</span>
@@ -1955,37 +1969,30 @@ function generateReport() {
             </div>
 
             <div class="p-3">
-                <!-- Parámetros -->
                 ${buildReportParamsTable(eq)}
 
-                <!-- Checklist -->
                 <div class="mb-2">
                     <p class="text-[9px] font-extrabold text-slate-500 uppercase mb-1">Pauta Técnica Ejecutada</p>
                     <div class="leading-tight">${checklistBadges || '<span class="text-[10px] text-slate-400">Sin ítems aplicables</span>'}</div>
                 </div>
 
-                <!-- Observaciones -->
                 ${eq.hallazgos ? `
                 <div class="mt-2 p-2.5 rounded-lg border ${semStyles.box}">
                     <p class="text-[9px] font-extrabold uppercase mb-0.5 opacity-80">Observaciones, Hallazgos y Recomendaciones</p>
                     <p class="text-[10px] whitespace-pre-line leading-snug" contenteditable="true">${escapeHtml(eq.hallazgos)}</p>
                 </div>` : ""}
 
-                <!-- Fotos adaptables -->
                 ${photosSection}
             </div>
         </div>`;
     }).join("");
 
-    // Cambiar pantalla
     document.getElementById("form-section").classList.add("hidden");
     document.getElementById("report-section").classList.remove("hidden");
     document.getElementById("mant-print-actions").classList.remove("hidden");
 
-    // Pre-asignar nombre de archivo PDF inmediatamente para Android / Samsung Print Spooler
     syncPdfDocumentTitle();
 
-    // Inicializar firmas HD cuando ya son visibles en DOM
     requestAnimationFrame(() => {
         initHighDPISignaturePad("sig-canvas-mant-tech", "tech");
         initHighDPISignaturePad("sig-canvas-mant-client", "client");
@@ -2004,7 +2011,208 @@ function editReport() {
 }
 
 // ============================================================================
-// FIRMAS TÁCTILES Y S-PEN HD (POINTER EVENTS + DEVICEPIXELRATIO + MODO ZOOM)
+// SINCRONIZACIÓN 1-CLIC CON PASAPORTES QR (GOOGLE SHEETS & DRIVE)
+// ============================================================================
+
+function getGasConfig() {
+    return {
+        url: (localStorage.getItem(STORAGE_KEYS.GAS_URL) || "").trim(),
+        pin: (localStorage.getItem(STORAGE_KEYS.GAS_PIN) || "1811").trim()
+    };
+}
+
+function saveGasConfig() {
+    const url = document.getElementById("cfg-gas-url").value.trim();
+    const pin = document.getElementById("cfg-gas-pin").value.trim() || "1811";
+    localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+    localStorage.setItem(STORAGE_KEYS.GAS_PIN, pin);
+    showToast("Conexión Pasaporte QR guardada", "success");
+}
+
+function saveQuickGasUrl() {
+    const url = document.getElementById("qr-quick-url").value.trim();
+    const pin = document.getElementById("qr-quick-pin").value.trim() || "1811";
+    if (!url || !url.startsWith("http")) {
+        showToast("Pega una URL válida de Apps Script", "warning");
+        return;
+    }
+    localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+    localStorage.setItem(STORAGE_KEYS.GAS_PIN, pin);
+    document.getElementById("qr-sync-url-box").classList.add("hidden");
+    showToast("Puente conectado correctamente", "success");
+}
+
+function openQrSyncModal() {
+    const cfg = getGasConfig();
+    const urlBox = document.getElementById("qr-sync-url-box");
+    if (!cfg.url) {
+        urlBox.classList.remove("hidden");
+        document.getElementById("qr-quick-pin").value = cfg.pin;
+    } else {
+        urlBox.classList.add("hidden");
+    }
+
+    qrPdfAttachment = { base64: "", mime: "", name: "" };
+    const fileInput = document.getElementById("qr-pdf-file-input");
+    if (fileInput) fileInput.value = "";
+    document.getElementById("qr-pdf-file-label").textContent = "Seleccionar archivo PDF o Foto del Informe";
+
+    renderQrSyncItems();
+    openModal("qr-sync-modal");
+}
+
+function renderQrSyncItems() {
+    const list = document.getElementById("qr-sync-items-list");
+    list.innerHTML = appState.equipments.map((eq, idx) => {
+        const temp = eq.params?.tIny ? `${eq.params.tIny}°C` : "—";
+        const amp = (eq.params?.amp || eq.params?.ampComp) ? `${eq.params.amp || eq.params.ampComp}A` : "—";
+        return `
+        <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex-1 min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">
+                    Eq #${idx + 1}: ${escapeHtml(eq.subtype)} ${eq.ubicacion ? `(${escapeHtml(eq.ubicacion)})` : ""}
+                </div>
+                <div class="text-[11px] text-slate-500">
+                    Salida: <strong>${escapeHtml(temp)}</strong> • Amp: <strong>${escapeHtml(amp)}</strong> • Estado: <strong>${eq.semaphore}</strong>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <input type="text" value="${escapeHtml(eq.qrCode || "")}" oninput="updateEqField('${eq.uid}','qrCode',this.value)"
+                    placeholder="EC-00${idx + 1}"
+                    class="w-24 rounded-lg border border-indigo-300 bg-indigo-50/60 px-2.5 py-1.5 text-xs font-extrabold uppercase text-indigo-950 text-center">
+                <span id="qr-status-${eq.uid}" class="text-[11px] font-bold text-slate-400 w-24 text-right">Listo</span>
+            </div>
+        </div>`;
+    }).join("");
+}
+
+function handleQrPdfSelect(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const dataUrl = String(e.target.result || "");
+        const commaIdx = dataUrl.indexOf(",");
+        qrPdfAttachment = {
+            base64: commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl,
+            mime: file.type || "application/pdf",
+            name: file.name
+        };
+        document.getElementById("qr-pdf-file-label").textContent = `✓ ${file.name}`;
+        showToast("PDF listo para adjuntar a los QR", "success");
+    };
+    reader.readAsDataURL(file);
+}
+
+function detectPumpStatus(eq) {
+    const spec = HVAC_FAMILIES[eq.family];
+    if (!spec) return "N/A";
+    for (let i = 0; i < spec.checklist.length; i++) {
+        if (spec.checklist[i].toLowerCase().includes("bomba")) {
+            const st = eq.checklist[i];
+            if (st === "OK") return "Operativa";
+            if (st === "OBS") return "Con observación";
+            if (st === "CRÍTICO") return "Requiere revisión";
+        }
+    }
+    return "N/A";
+}
+
+function mapCleanServiceType(rawTipo) {
+    const t = String(rawTipo || "").toLowerCase();
+    if (t.includes("correctivo")) return "Mantenimiento Correctivo";
+    if (t.includes("predictivo")) return "Mantenimiento Predictivo";
+    return "Mantenimiento Preventivo";
+}
+
+async function executeQrBatchSync() {
+    const cfg = getGasConfig();
+    if (!cfg.url) {
+        showToast("Primero pega la URL de tu Apps Script arriba", "warning");
+        return;
+    }
+
+    const targets = appState.equipments.filter(eq => (eq.qrCode || "").trim().length > 0);
+    if (targets.length === 0) {
+        showToast("Ingresa al menos un código QR (ej: EC-001)", "warning");
+        return;
+    }
+
+    const btn = document.getElementById("qr-sync-submit-btn");
+    btn.disabled = true;
+    btn.classList.add("opacity-60");
+
+    let successCount = 0;
+
+    for (let i = 0; i < targets.length; i++) {
+        const eq = targets[i];
+        const statusEl = document.getElementById(`qr-status-${eq.uid}`);
+        if (statusEl) {
+            statusEl.textContent = "⏳ Enviando...";
+            statusEl.className = "text-[11px] font-bold text-blue-600 w-24 text-right";
+        }
+
+        const resumenTexto = (eq.hallazgos || "").trim()
+            || `Mantenimiento ejecutado (${eq.subtype}). Estado: ${eq.semaphore}.`;
+
+        const payload = {
+            pin: cfg.pin,
+            action: "add_bitacora",
+            idEquipo: eq.qrCode.trim().toUpperCase(),
+            cliente: appState.cliente.nombre || "Cliente",
+            fecha: appState.fecha || getTodayISO(),
+            tipo: mapCleanServiceType(appState.tipoServicio),
+            tempSalida: eq.params?.tIny || "",
+            amperaje: eq.params?.amp || eq.params?.ampComp || "",
+            vacioMicrones: "",
+            estadoBomba: detectPumpStatus(eq),
+            resumen: resumenTexto,
+            archivoBase64: qrPdfAttachment.base64 || "",
+            archivoMime: qrPdfAttachment.mime || "application/pdf",
+            archivoNombre: qrPdfAttachment.name || ""
+        };
+
+        try {
+            const resp = await fetch(cfg.url, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (data && data.ok) {
+                successCount++;
+                if (statusEl) {
+                    statusEl.textContent = "✅ Publicado";
+                    statusEl.className = "text-[11px] font-extrabold text-emerald-600 w-24 text-right";
+                }
+            } else {
+                if (statusEl) {
+                    statusEl.textContent = "❌ Error";
+                    statusEl.className = "text-[11px] font-bold text-red-600 w-24 text-right";
+                }
+                showToast(`Error en ${eq.qrCode}: ${data?.error || "Revisa PIN"}`, "error");
+            }
+        } catch (err) {
+            if (statusEl) {
+                statusEl.textContent = "❌ Sin red";
+                statusEl.className = "text-[11px] font-bold text-red-600 w-24 text-right";
+            }
+        }
+
+        if (i < targets.length - 1) {
+            await new Promise(r => setTimeout(r, 400));
+        }
+    }
+
+    btn.disabled = false;
+    btn.classList.remove("opacity-60");
+
+    if (successCount > 0) {
+        showToast(`${successCount} pasaporte(s) QR actualizados`, "success");
+    }
+}
+
+// ============================================================================
+// FIRMAS TÁCTILES Y S-PEN HD
 // ============================================================================
 
 function ensureSignaturesObject() {
@@ -2025,7 +2233,6 @@ function drawDataUrlOnCanvas(canvas, dataUrl) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Ajustar imagen proporcionalmente centrada dentro del canvas destino
         const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
         const drawW = img.width * scale;
         const drawH = img.height * scale;
@@ -2045,7 +2252,6 @@ function initHighDPISignaturePad(id, roleKey) {
     const rect = canvas.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
-    // Tope de DPR en 3 para pantallas QHD+ (Samsung Galaxy S26 Ultra) sin sobrecargar memoria
     const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
 
     if (canvas.dataset.initDpr !== "true") {
@@ -2078,7 +2284,6 @@ function initHighDPISignaturePad(id, roleKey) {
             const pos = getPos(e);
             ctx.beginPath();
             ctx.moveTo(pos.x, pos.y);
-            // Permite marcar puntos (ej. puntos de la "i" o tildes con S-Pen)
             ctx.lineTo(pos.x + 0.1, pos.y + 0.1);
             ctx.stroke();
         };
@@ -2101,7 +2306,6 @@ function initHighDPISignaturePad(id, roleKey) {
             }
         };
 
-        // Pointer Events unificados: soporte nativo de baja latencia para S-Pen, dedo y mouse
         canvas.addEventListener("pointerdown", start, { passive: false });
         canvas.addEventListener("pointermove", move, { passive: false });
         canvas.addEventListener("pointerup", end, { passive: false });
@@ -2110,7 +2314,6 @@ function initHighDPISignaturePad(id, roleKey) {
         canvas.dataset.initDpr = "true";
     }
 
-    // Restaurar firma guardada si existe
     if (roleKey && appState.signatures[roleKey]) {
         drawDataUrlOnCanvas(canvas, appState.signatures[roleKey]);
     }
@@ -2132,7 +2335,6 @@ function clearCanvas(id, roleKey = null) {
     }
 }
 
-// --- MODAL ZOOM DE FIRMA ---
 function setupZoomCanvas() {
     const canvas = document.getElementById("sig-zoom-canvas");
     if (!canvas) return;
@@ -2250,7 +2452,6 @@ function applyZoomedSignature() {
     showToast("Firma aplicada en alta definición", "success");
 }
 
-// Reajustar canvas zoom si el usuario gira el celular mientras firma
 window.addEventListener("resize", () => {
     const modal = document.getElementById("signature-zoom-modal");
     if (modal && !modal.classList.contains("hidden") && activeZoomRole) {
@@ -2264,7 +2465,7 @@ window.addEventListener("resize", () => {
 });
 
 // ============================================================================
-// IMPRESIÓN PDF INTELIGENTE (ANDROID / SAMSUNG GALAXY), RESUMEN Y WHATSAPP
+// IMPRESIÓN PDF INTELIGENTE, RESUMEN Y WHATSAPP
 // ============================================================================
 
 function getPdfFileName() {
@@ -2272,21 +2473,18 @@ function getPdfFileName() {
     const clienteEl = document.getElementById("rep-cliente-nombre");
     const formClienteEl = document.getElementById("gen-cliente-nombre");
 
-    // Extraer solo el código de folio (eliminando prefijos "Folio:" y "#")
     const rawFolioText = folioEl ? folioEl.innerText : (appState.folio || "0000");
     const cleanFolio = rawFolioText
         .replace(/^\s*folio\s*:?\s*#?\s*/i, "")
         .replace(/[^0-9A-Za-z-]/g, "")
         .trim() || "0000";
 
-    // Priorizar el nombre en Cliente / Razón Social (respetando edición manual en el informe)
     const reportClientText = clienteEl ? clienteEl.innerText.trim() : "";
     const formClientText = (appState.cliente?.nombre || (formClienteEl ? formClienteEl.value.trim() : "")).trim();
     const rawCliente = (reportClientText && reportClientText !== "Cliente sin especificar")
         ? reportClientText
         : (formClientText || "Cliente");
 
-    // Limpiar únicamente caracteres prohibidos en nombres de archivo Android/Windows
     const safeCliente = rawCliente
         .replace(/[\\/:*?"<>|]/g, "")
         .replace(/\s+/g, " ")
@@ -2308,18 +2506,14 @@ function syncPdfDocumentTitle() {
 function printReport() {
     const { folio, filename } = getPdfFileName();
 
-    // Avanzar correlativo solo una vez por sesión al imprimir/guardar
     if (!appState.folioIncremented) {
         advanceStoredFolio(folio);
         appState.folioIncremented = true;
         saveDraftNow();
     }
 
-    // Fijar título sincronizado sin restaurarlo por timer (Android Print Spooler es asíncrono)
     document.title = filename;
     showToast(`Guardando PDF: ${filename}`, "info");
-
-    // Invocar window.print() directo dentro del gesto táctil (óptimo para Chrome y Samsung Internet)
     window.print();
 }
 
@@ -2342,36 +2536,14 @@ function buildTextSummary() {
         const icon = eq.semaphore === "ROJO" ? "🔴" : eq.semaphore === "AMARILLO" ? "🟡" : "🟢";
         const desc = [eq.subtype, eq.marca, eq.capacidad].filter(Boolean).join(" ");
         const loc = eq.ubicacion ? ` [${eq.ubicacion}]` : "";
-        lines.push(`${icon} Eq #${idx + 1}: ${desc}${loc} — ${eq.semaphore}`);
+        const qr = eq.qrCode ? ` (QR: ${eq.qrCode})` : "";
+        lines.push(`${icon} Eq #${idx + 1}: ${desc}${loc}${qr} — ${eq.semaphore}`);
     });
 
     lines.push("");
     lines.push("Adjuntamos el informe técnico en PDF para su respaldo.");
     lines.push("⭐ ¿Nos ayudas con una calificación en Google? https://g.page/r/Ccgzu2uxiaSiEBI/review");
     return lines.join("\n");
-}
-
-function copyReportSummary() {
-    const text = buildTextSummary();
-    try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        ta.setSelectionRange(0, ta.value.length);
-        const ok = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (ok) {
-            showToast("Resumen copiado al portapapeles", "success");
-        } else {
-            showToast("No se pudo copiar automáticamente", "warning");
-        }
-    } catch (err) {
-        showToast("Error al copiar resumen", "error");
-    }
 }
 
 function shareWhatsApp() {
@@ -2404,7 +2576,6 @@ function saveDraftNow() {
         const mm = String(now.getMinutes()).padStart(2, "0");
         updateAutoSaveBadges(`● Guardado ${hh}:${mm}`);
     } catch (err) {
-        // Fallback si el espacio de localStorage se llena por muchas fotos
         try {
             const lightCopy = JSON.parse(JSON.stringify(appState));
             lightCopy.equipments.forEach(eq => {
@@ -2494,7 +2665,7 @@ function renderClientsList() {
         container.innerHTML = `
             <div class="text-center py-8 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
                 <p class="text-sm font-bold text-slate-700 mb-1">Aún no hay clientes guardados</p>
-                <p class="text-xs text-slate-500">Completa los datos de un cliente y sus equipos, luego presiona "Guardar Cliente + Equipos Actuales" para reutilizar su catastro en futuras visitas.</p>
+                <p class="text-xs text-slate-500">Completa los datos de un cliente y sus equipos (con sus stickers QR), luego presiona "Guardar Cliente + Equipos Actuales".</p>
             </div>`;
         return;
     }
@@ -2531,6 +2702,7 @@ function saveCurrentClientToDirectory() {
     }
 
     const catastro = appState.equipments.map(eq => ({
+        qrCode: eq.qrCode || "",
         family: eq.family,
         subtype: eq.subtype,
         marca: eq.marca,
@@ -2577,7 +2749,7 @@ function loadClientFromDirectory(idx) {
 
     openConfirmModal(
         "Cargar cliente y catastro",
-        `Se precargarán los datos de "${client.nombre}" y sus ${(client.equipments || []).length} equipo(s) con el checklist limpio para una nueva visita.`,
+        `Se precargarán los datos de "${client.nombre}" y sus ${(client.equipments || []).length} equipo(s) con sus stickers QR listos para una nueva visita.`,
         () => {
             appState.folio = String(getNextStoredFolio());
             appState.folioIncremented = false;
@@ -2593,6 +2765,7 @@ function loadClientFromDirectory(idx) {
             if (Array.isArray(client.equipments) && client.equipments.length > 0) {
                 appState.equipments = client.equipments.map(item => {
                     const fresh = createDefaultEquipment(HVAC_FAMILIES[item.family] ? item.family : "split");
+                    fresh.qrCode = item.qrCode || "";
                     fresh.subtype = item.subtype || fresh.subtype;
                     fresh.marca = item.marca || "";
                     fresh.modelo = item.modelo || "";
@@ -2639,7 +2812,7 @@ function deleteClientFromDirectory(idx) {
 function exportBackupJSON() {
     const payload = {
         app: "EasyCool Pro HVAC",
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         nextFolio: getNextStoredFolio(),
         techs: getTechnicians(),
@@ -2683,10 +2856,13 @@ function importBackupJSON(input) {
 }
 
 // ============================================================================
-// CONFIGURACIÓN (CORRELATIVO FOLIO, TÉCNICOS, API KEY LOCAL)
+// CONFIGURACIÓN
 // ============================================================================
 
 function openSettingsModal() {
+    const cfg = getGasConfig();
+    document.getElementById("cfg-gas-url").value = cfg.url;
+    document.getElementById("cfg-gas-pin").value = cfg.pin;
     document.getElementById("cfg-next-folio").value = getNextStoredFolio();
     document.getElementById("cfg-api-key").value = localStorage.getItem(STORAGE_KEYS.API_KEY) || "";
     renderTechList();
@@ -2754,15 +2930,15 @@ function saveApiKeyConfig() {
     const val = document.getElementById("cfg-api-key").value.trim();
     if (val) {
         localStorage.setItem(STORAGE_KEYS.API_KEY, val);
-        showToast("Clave API guardada localmente en este dispositivo", "success");
+        showToast("Clave API guardada localmente", "success");
     } else {
         localStorage.removeItem(STORAGE_KEYS.API_KEY);
-        showToast("Clave local eliminada (se usará el entorno integrado)", "info");
+        showToast("Clave local eliminada", "info");
     }
 }
 
 // ============================================================================
-// INICIALIZACIÓN DE LA APLICACIÓN
+// INICIALIZACIÓN
 // ============================================================================
 
 function initApp() {
